@@ -71,7 +71,38 @@ Even if an LLM tries to round loosely or miscompute percentages, the UI displays
 
 ---
 
-## 6. Known Limitations (Honest Disclosure)
+## 6. Deterministic Scoring Refactor (`rulebook.py` v`2026.12.v1`)
+
+All scores are now computed **100% mathematically in Python** — Gemini never chooses `kaipo_score`, `bull_score`, or `bear_score`, and Google Search results are strictly excluded from scoring prompts.
+
+- **Design-choice disclaimer:** All weights (`3/2/1`), cutoffs, and claim-topic mappings live in `backend/app/rulebook.py` with one-line reasons. They are transparent design choices, not research results.
+- **Health Score:** `100 × sum(weight × value) / sum(weight of checks that ran)` (`green=1, amber=0.5, red=0`; `<50%` applicable weight → `"Not enough data"`). Stored as both `health_score` and `kaipo_score`.
+- **Honesty Score:** `100 × (1 − sum(contradiction) / testable_claims)` (includes `fcf_reconciliation`; untestable claims listed, not scored).
+- **Bull / Bear bar:** `bull = health_score`, `bear = 100 − health_score`.
+- **Stability & Sensitivity Results** *(measured directly from `test_scoring.py` and `test_scoring.py --stability` — only real measured output recorded!)*:
+  - **Offline unit tests:** `[PASS]` Indian number parsing (`1,45,463`, `(1,250.5)`, crore/lakh), `source_row` grounding & basis guard.
+  - **TCS Sep 2026 exact test:** `[PASS]` `24.83% → 23.64% (-1.19 pp) = AMBER` (with exceptional gain was `24.42%`).
+  - **All 11 checks + 6M cash conversion + FCF runway + Honesty:** `[PASS]` synthetic test `Health=57/100`, `Honesty=33/100`.
+  - **Coverage & unsupported sectors:** `[PASS]` `<50%` coverage → `"Not enough data"`, `0` testable claims → `"Not enough data"`, `banks_nbfc` → unsupported.
+  - **Trends & Analyst View validator:** `[PASS]` 5Q single-quarter derivation OK; validator rejected `2` bad observations (fabricated number + unknown `metric_key`).
+  - **±1 Weight Sensitivity (`rulebook 2026.12.v1`):**
+    | Sample | Base Health Score | ±1 Range | Max Shift |
+    | :--- | :---: | :---: | :---: |
+    | `APEX_like` | **21** | `[18, 25]` | **±4** |
+    | `VAYU_like` | **69** | `[66, 74]` | **±5** |
+    | `NVCL_like` | **98** | `[95, 98]` | **±3** |
+  - **5× Extraction Stability Test (cache OFF, pinned `gemini-3.5-flash-lite`, zero fallbacks):**
+    - `us_apex_retail_q2`:
+      - `health_scores = [21, 21, 21, 21, 21]` (**5/5 identical, `unique_keysets = 1`**)
+      - `honesty_scores = [17, 25, 12, 25, 17]` (`counts={17: 2, 25: 2, 12: 1}` — **key finding:** numeric table extraction is rock-solid, while quote selection & `tone`/`topic` labeling varies slightly without caching! This directly justifies the **SHA-256 Extraction Cache**.)
+      - `models_used = ['gemini-3.5-flash-lite' × 5]`
+    - `in_vayu_motors_q3`: _pending retry (hit Google `503 UNAVAILABLE` high-demand spike)_
+    - `us_nova_cloud_q4`: _pending retry (hit Google `503 UNAVAILABLE` high-demand spike)_
+  - **Available live Gemini model IDs:** _run `python test_scoring.py --list-models` to confirm full list_
+
+---
+
+## 7. Known Limitations (Honest Disclosure)
 
 - **Not Financial Advice:** Analytical research & literacy tool only — never outputs buy/sell targets.
 - **Single-Quarter Snapshots:** Unless a prior-quarter PDF is uploaded, some multi-year accounting patterns (e.g., revenue recognition changes across 3 years) aren't visible.

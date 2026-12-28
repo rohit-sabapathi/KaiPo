@@ -53,14 +53,16 @@ const PIPELINE_STEPS = [
   '2. Python Engine — Deterministic Math & Forensic Ratio Audit',
   '3. Google Search Grounding — Live Peer & News Verification',
   '4. Gemini Pro — Bull vs. Bear Debate & Red-Flag Synthesis',
-  '5. Context Caching — Preparing Fast Follow-Up Q&A',
+  '5. Context Caching — Skipped for small docs / 8s timeout cap',
+  '6. Analyst View & Trends — Validated Interpretation Pass',
 ];
 
 function ScoreRing({ score }) {
   const r = 52;
   const circ = 2 * Math.PI * r;
-  const offset = circ - (Math.max(0, Math.min(100, score)) / 100) * circ;
-  const color = score >= 75 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444';
+  const hasScore = score !== null && score !== undefined;
+  const offset = hasScore ? circ - (Math.max(0, Math.min(100, score)) / 100) * circ : circ;
+  const color = !hasScore ? '#64748b' : score >= 75 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444';
 
   return (
     <div className="score-ring">
@@ -80,8 +82,10 @@ function ScoreRing({ score }) {
         />
       </svg>
       <div className="score-ring-text">
-        <div className="score-num" style={{ color }}>{score}</div>
-        <div className="score-sub">KaiPo</div>
+        <div className="score-num" style={{ color, fontSize: hasScore ? '2rem' : '1.15rem' }}>
+          {hasScore ? score : 'N/A'}
+        </div>
+        <div className="score-sub">Health</div>
       </div>
     </div>
   );
@@ -338,6 +342,46 @@ export default function App() {
                 <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem', letterSpacing: '-0.02em' }}>
                   {analysis.company_name}
                 </h2>
+                <div className="row" style={{ marginBottom: 10, gap: 10 }}>
+                  <span className="tag tag-indigo mono">
+                    Health: {analysis.health_score !== null && analysis.health_score !== undefined
+                      ? `${analysis.health_score}/100`
+                      : analysis.health_detail?.status_label || 'Not enough data'}
+                    {analysis.health_detail?.coverage_text ? ` · ${analysis.health_detail.coverage_text}` : ''}
+                  </span>
+                  <span className={`tag mono ${
+                    analysis.honesty_score === null || analysis.honesty_score === undefined
+                      ? 'tag-neutral'
+                      : analysis.honesty_score >= 75
+                        ? 'tag-green'
+                        : analysis.honesty_score >= 50
+                          ? 'tag-amber'
+                          : 'tag-red'
+                  }`}>
+                    Honesty: {analysis.honesty_score !== null && analysis.honesty_score !== undefined
+                      ? `${analysis.honesty_score}/100 (${analysis.honesty_detail?.testable_count || 0} tested)`
+                      : 'Not enough data'}
+                  </span>
+                  {analysis.statement_basis && (
+                    <span className="tag tag-neutral mono">{analysis.statement_basis}</span>
+                  )}
+                  {analysis.rulebook_version && (
+                    <span className="tag tag-neutral mono">rulebook {analysis.rulebook_version}</span>
+                  )}
+                  {analysis.extraction_used_fallback && (
+                    <span className="tag tag-amber">Fallback extraction ({analysis.extraction_model}) — not cached</span>
+                  )}
+                </div>
+                {analysis.sector_supported === false && (
+                  <div className="banner banner-warn" style={{ marginBottom: 10 }}>
+                    <strong>Sector not supported yet:</strong> Banks &amp; NBFCs require specialized financial-institution metrics.
+                  </div>
+                )}
+                {analysis.rulebook_disclaimer && (
+                  <div className="xs dim" style={{ marginBottom: 8 }}>
+                    {analysis.rulebook_disclaimer}
+                  </div>
+                )}
                 <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 8, fontSize: '1rem' }}>
                   {simpleMode ? analysis.headline_simple : analysis.headline_analyst}
                 </div>
@@ -399,6 +443,37 @@ export default function App() {
 
             {tab === 'overview' && (
               <>
+                {analysis.analyst_view?.enabled && analysis.analyst_view?.observations?.length > 0 && (
+                  <div className="card" style={{ marginBottom: 18, borderColor: 'rgba(99, 102, 241, 0.35)' }}>
+                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <strong className="small" style={{ color: '#c7d2fe' }}>
+                        Analyst View ({analysis.analyst_view.observations.length})
+                      </strong>
+                      <span className="tag tag-neutral xs">
+                        {analysis.analyst_view.label}
+                      </span>
+                    </div>
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      {analysis.analyst_view.observations.map((obs, idx) => (
+                        <div key={idx} className="card-subtle">
+                          <div className="row xs" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                            <strong style={{ color: '#f1f5f9' }}>{obs.headline}</strong>
+                            <span className="tag tag-indigo">{obs.reading}</span>
+                          </div>
+                          <p className="xs muted" style={{ margin: '0 0 4px', lineHeight: 1.5 }}>{obs.explanation}</p>
+                          <div className="xs dim">
+                            Metrics: <span className="mono">{obs.metric_keys.join(', ')}</span> · Periods: <span className="mono">{obs.periods.join(', ')}</span> · Confirm: {obs.what_would_confirm}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {analysis.analyst_view.rejected_count > 0 && (
+                      <div className="xs dim" style={{ marginTop: 8 }}>
+                        Anti-hallucination validator rejected {analysis.analyst_view.rejected_count} unverified observation(s).
+                      </div>
+                    )}
+                  </div>
+                )}
                 <MetricsGrid
                   metrics={analysis.metrics}
                   pythonChecks={analysis.python_checks}
@@ -417,6 +492,7 @@ export default function App() {
               <DebateArena
                 analysisId={analysis.analysis_id}
                 debate={analysis.debate}
+                voiceForensics={analysis.voice_forensics}
                 simpleMode={simpleMode}
                 onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
               />

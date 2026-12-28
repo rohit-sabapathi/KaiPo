@@ -15,6 +15,7 @@ from .gemini_pipeline import (
     ask_filing,
     benchmark_context_cache,
     fetch_grounded_earnings_brief,
+    generate_debate_audio,
     run_full_analysis,
 )
 from .live_data import fetch_sec_filing_text, lookup_ticker
@@ -27,6 +28,7 @@ from .schemas import (
     AskResponse,
     CacheBenchmarkRequest,
     CacheBenchmarkResponse,
+    DebateAudioResponse,
     LiveTickerResponse,
     SecUrlAnalyzeRequest,
     VoiceDebateRequest,
@@ -80,6 +82,8 @@ def get_analysis(analysis_id: str):
 def analyze_sample(
     sample_id: str,
     enable_search: bool = True,
+    include_analyst_view: bool = True,
+    use_extraction_cache: bool = True,
     use_snapshot_fallback: bool = True,
 ):
     try:
@@ -96,6 +100,8 @@ def analyze_sample(
             market_hint=meta.market,
             ticker_hint=meta.ticker,
             enable_search=enable_search,
+            include_analyst_view=include_analyst_view,
+            use_extraction_cache=use_extraction_cache,
             is_sample=True,
             sample_id=meta.sample_id,
         )
@@ -153,6 +159,7 @@ async def analyze_sec_url(req: SecUrlAnalyzeRequest):
             market_hint=market_hint,
             ticker_hint=ticker_clean,
             enable_search=req.enable_search,
+            include_analyst_view=req.include_analyst_view,
             is_sample=False,
         )
     except RuntimeError as exc:
@@ -171,6 +178,8 @@ async def analyze_upload(
     market: Optional[str] = Form(default=""),
     ticker: Optional[str] = Form(default=""),
     enable_search: bool = Form(default=True),
+    include_analyst_view: bool = Form(default=True),
+    use_extraction_cache: bool = Form(default=True),
 ):
     allowed_pdf = filing.content_type == "application/pdf" or (
         filing.filename or ""
@@ -230,6 +239,8 @@ async def analyze_upload(
             market_hint=market.strip().upper() if market else None,
             ticker_hint=ticker.strip().upper() if ticker else None,
             enable_search=enable_search,
+            include_analyst_view=include_analyst_view,
+            use_extraction_cache=use_extraction_cache,
             is_sample=False,
         )
     except RuntimeError as exc:
@@ -288,6 +299,20 @@ def post_save_snapshot(analysis_id: str, sample_id: Optional[str] = None):
         raise HTTPException(status_code=404, detail="Analysis not found.")
     path = save_snapshot(ANALYSES_STORE[analysis_id], sample_id=sample_id)
     return {"status": "saved", "snapshot_file": path.name, "sample_id": path.stem}
+
+
+@app.post("/api/debate/audio/{analysis_id}", response_model=DebateAudioResponse)
+def post_debate_audio_by_id(analysis_id: str):
+    if analysis_id not in ANALYSES_STORE:
+        raise HTTPException(status_code=404, detail="Analysis session not found.")
+    try:
+        return generate_debate_audio(ANALYSES_STORE[analysis_id].model_dump())
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Debate audio generation failed: {type(exc).__name__}: {exc}"
+        ) from exc
 
 
 @app.post("/api/debate/audio", response_model=VoiceDebateResponse)

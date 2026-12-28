@@ -151,6 +151,59 @@ async def fetch_sec_xbrl_summary(ticker: str) -> str:
     )
 
 
+async def fetch_sec_quarterly_series(ticker: str, max_quarters: int = 8) -> dict[str, list[dict]]:
+    """
+    Fetch raw SEC EDGAR XBRL facts with FULL start/end/form/filed metadata so trends.py
+    can enforce single-quarter duration matching (never mixing 3M, 6M, 9M, and 12M periods).
+    """
+    resolved = await _resolve_cik(ticker)
+    if not resolved:
+        raise ValueError(f"Could not resolve SEC CIK for ticker '{ticker}'.")
+    cik, _ = resolved
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+    headers = {
+        "User-Agent": SEC_USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
+        resp = await client.get(url)
+        resp.raise_for_status()
+        facts_json = resp.json()
+
+    us_gaap = facts_json.get("facts", {}).get("us-gaap", {})
+    tag_map = {
+        "revenue": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"],
+        "operating_income": ["OperatingIncomeLoss"],
+        "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities"],
+        "net_income": ["NetIncomeLoss"],
+        "accounts_receivable": ["AccountsReceivableNetCurrent"],
+        "deferred_revenue": ["DeferredRevenueCurrent", "ContractWithCustomerLiabilityCurrent", "DeferredRevenue"],
+    }
+    series: dict[str, list[dict]] = {}
+    for key, tags in tag_map.items():
+        picked: list[dict] = []
+        for tag in tags:
+            entries = us_gaap.get(tag, {}).get("units", {}).get("USD", [])
+            filtered = [
+                {
+                    "start": e.get("start"),
+                    "end": e.get("end"),
+                    "val": e.get("val"),
+                    "form": e.get("form"),
+                    "filed": e.get("filed"),
+                    "basis": "consolidated",
+                }
+                for e in entries
+                if e.get("form") in {"10-K", "10-Q"} and e.get("val") is not None
+            ]
+            if filtered:
+                picked = filtered
+                break
+        series[key] = picked
+    return series
+
+
 async def fetch_sec_filing_text(
     url: str,
     max_chars: int = 160_000,
@@ -215,6 +268,17 @@ async def fetch_sec_filing_text(
         ) from html_exc
 
 
+POPULAR_US_CIKS: dict[str, tuple[str, str]] = {
+    "AAPL": ("0000320193", "Apple Inc."),
+    "NVDA": ("0001045810", "NVIDIA CORP"),
+    "MSFT": ("0000789019", "MICROSOFT CORP"),
+    "TSLA": ("0001318605", "Tesla, Inc."),
+    "AMZN": ("0001018724", "AMAZON COM INC"),
+    "GOOGL": ("0001652044", "Alphabet Inc."),
+    "META": ("0001326801", "Meta Platforms, Inc."),
+}
+
+
 async def lookup_ticker(ticker: str) -> LiveTickerResponse:
     """
     Look up live filing metadata for US stocks via free SEC EDGAR API,
@@ -248,62 +312,78 @@ async def lookup_ticker(ticker: str) -> LiveTickerResponse:
             ),
         )
 
-    headers = {"User-Agent": SEC_USER_AGENT, "Accept": "application/json"}
-    try:
-        async with httpx.AsyncClient(timeout=10.0, headers=headers) as client:
-            if not _cik_cache:
-                resp = await client.get(SEC_TICKERS_URL)
-                resp.raise_for_status()
-                data = resp.json()
-                for entry in data.values():
-                    t = str(entry.get("ticker", "")).upper()
-                    cik = str(entry.get("cik_str", "")).zfill(10)
-                    title = str(entry.get("title", ""))
-                    if t:
-                        _cik_cache[t] = (cik, title)
+    headers = {
+        "User-Agent": SEC_USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    timeout = httpx.Timeout(15.0, connect=10.0)
+    last_exc: Exception | None = None
 
-            match = _cik_cache.get(clean)
-            if not match:
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=timeout, headers=headers) as client:
+                match = _cik_cache.get(clean) or POPULAR_US_CIKS.get(clean)
+                if not match and not _cik_cache:
+                    resp = await client.get(SEC_TICKERS_URL)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    for entry in data.values():
+                        t = str(entry.get("ticker", "")).upper()
+                        cik_str = str(entry.get("cik_str", "")).zfill(10)
+                        title_str = str(entry.get("title", ""))
+                        if t:
+                            _cik_cache[t] = (cik_str, title_str)
+                    match = _cik_cache.get(clean)
+
+                if not match:
+                    return LiveTickerResponse(
+                        ticker=clean,
+                        market="US",
+                        note=f"Ticker '{clean}' was not found in SEC EDGAR. Try uploading its PDF directly.",
+                    )
+
+                cik, title = match
+                sub_url = f"https://data.sec.gov/submissions/CIK{cik}.json"
+                sub_resp = await client.get(sub_url)
+                sub_resp.raise_for_status()
+                sub = sub_resp.json()
+                recent = sub.get("filings", {}).get("recent", {})
+                forms = recent.get("form", [])
+                dates = recent.get("filingDate", [])
+                accessions = recent.get("accessionNumber", [])
+                primary_docs = recent.get("primaryDocument", [])
+
+                filings = []
+                for form, fdate, acc, doc in zip(forms, dates, accessions, primary_docs):
+                    if form in {"10-K", "10-Q", "8-K"}:
+                        acc_nodash = acc.replace("-", "")
+                        cik_int = str(int(cik))
+                        url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_nodash}/{doc}"
+                        filings.append(
+                            {"form": form, "filing_date": fdate, "accession": acc, "url": url}
+                        )
+                    if len(filings) >= 6:
+                        break
+
                 return LiveTickerResponse(
                     ticker=clean,
                     market="US",
-                    note=f"Ticker '{clean}' was not found in SEC EDGAR. Try uploading its PDF directly.",
+                    company_name=title,
+                    cik=cik,
+                    latest_filings=filings,
+                    note=f"Found {len(filings)} recent SEC EDGAR filings for {title} ({clean}).",
                 )
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                continue
 
-            cik, title = match
-            sub_url = f"https://data.sec.gov/submissions/CIK{cik}.json"
-            sub_resp = await client.get(sub_url)
-            sub_resp.raise_for_status()
-            sub = sub_resp.json()
-            recent = sub.get("filings", {}).get("recent", {})
-            forms = recent.get("form", [])
-            dates = recent.get("filingDate", [])
-            accessions = recent.get("accessionNumber", [])
-            primary_docs = recent.get("primaryDocument", [])
-
-            filings = []
-            for form, fdate, acc, doc in zip(forms, dates, accessions, primary_docs):
-                if form in {"10-K", "10-Q", "8-K"}:
-                    acc_nodash = acc.replace("-", "")
-                    cik_int = str(int(cik))
-                    url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_nodash}/{doc}"
-                    filings.append(
-                        {"form": form, "filing_date": fdate, "accession": acc, "url": url}
-                    )
-                if len(filings) >= 6:
-                    break
-
-            return LiveTickerResponse(
-                ticker=clean,
-                market="US",
-                company_name=title,
-                cik=cik,
-                latest_filings=filings,
-                note=f"Found {len(filings)} recent SEC EDGAR filings for {title} ({clean}).",
-            )
-    except Exception as exc:
-        return LiveTickerResponse(
-            ticker=clean,
-            market="US",
-            note=f"SEC EDGAR live lookup unavailable right now ({type(exc).__name__}). You can still upload any PDF or run built-in demos.",
-        )
+    return LiveTickerResponse(
+        ticker=clean,
+        market="US",
+        note=(
+            f"SEC EDGAR live lookup unavailable on this network ({type(last_exc).__name__}). "
+            f"You can still upload any PDF or run built-in demos."
+        ),
+    )

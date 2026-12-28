@@ -1,12 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
-import { Scale, TrendingUp, TrendingDown, ShieldAlert, Volume2, Square, Loader2, Sparkles } from 'lucide-react';
-import { generateVoiceDebate } from '../api.js';
+import {
+  Scale,
+  TrendingUp,
+  TrendingDown,
+  ShieldAlert,
+  Volume2,
+  Square,
+  Loader2,
+  Play,
+  Mic,
+  Link2,
+  ShieldCheck,
+} from 'lucide-react';
+import { fetchDebateAudio } from '../api.js';
 
-export default function DebateArena({ analysisId, debate, simpleMode, onTraceAppend }) {
+const EVASION_TAG = {
+  DIRECT_ANSWER: 'tag-green',
+  METRIC_PIVOT: 'tag-amber',
+  NON_ANSWER: 'tag-red',
+  VOCAL_HESITATION: 'tag-amber',
+};
+
+export default function DebateArena({ analysisId, debate, voiceForensics, simpleMode, onTraceAppend }) {
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceData, setVoiceData] = useState(null);
   const [voiceErr, setVoiceErr] = useState('');
-  const [speakingIdx, setSpeakingIdx] = useState(-1);
+  const [activeTurnIdx, setActiveTurnIdx] = useState(-1);
   const [browserPlaying, setBrowserPlaying] = useState(false);
   const audioRef = useRef(null);
 
@@ -16,19 +35,19 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
     };
   }, []);
 
-  const stopSpeech = () => {
+  const stopPlayback = () => {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
     setBrowserPlaying(false);
-    setSpeakingIdx(-1);
+    setActiveTurnIdx(-1);
   };
 
-  const playWithBrowserVoices = (lines) => {
-    if (!window.speechSynthesis || !lines?.length) return;
-    stopSpeech();
+  const playWithBrowserVoices = (turns) => {
+    if (!window.speechSynthesis || !turns?.length) return;
+    stopPlayback();
     setBrowserPlaying(true);
     const voices = window.speechSynthesis.getVoices();
     const enVoices = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
@@ -37,23 +56,21 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
 
     let idx = 0;
     const next = () => {
-      if (idx >= lines.length) {
+      if (idx >= turns.length) {
         setBrowserPlaying(false);
-        setSpeakingIdx(-1);
+        setActiveTurnIdx(-1);
         return;
       }
-      const line = lines[idx];
-      setSpeakingIdx(idx);
-      const utter = new SpeechSynthesisUtterance(line.text);
-      utter.rate = 1.05;
-      if (line.speaker === 'Bull') {
+      const turn = turns[idx];
+      setActiveTurnIdx(idx);
+      const utter = new SpeechSynthesisUtterance(turn.text);
+      utter.rate = 1.04;
+      if (turn.speaker === 'Bull') {
         if (bullVoice) utter.voice = bullVoice;
-        utter.pitch = 1.08;
-      } else if (line.speaker === 'Bear') {
-        if (bearVoice) utter.voice = bearVoice;
-        utter.pitch = 0.88;
+        utter.pitch = 1.06;
       } else {
-        utter.pitch = 1.0;
+        if (bearVoice) utter.voice = bearVoice;
+        utter.pitch = 0.9;
       }
       utter.onend = () => {
         idx += 1;
@@ -61,23 +78,32 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
       };
       utter.onerror = () => {
         setBrowserPlaying(false);
-        setSpeakingIdx(-1);
+        setActiveTurnIdx(-1);
       };
       window.speechSynthesis.speak(utter);
     };
     next();
   };
 
-  const handleGenerateVoiceDebate = async () => {
+  const handlePlayCrossExam = async () => {
     if (voiceLoading || !analysisId) return;
-    stopSpeech();
+    stopPlayback();
     setVoiceLoading(true);
     setVoiceErr('');
     try {
-      const res = await generateVoiceDebate({ analysis_id: analysisId, use_tts: true });
+      const res = await fetchDebateAudio(analysisId);
       setVoiceData(res);
       if (res.pipeline_trace?.length && onTraceAppend) {
         onTraceAppend(res.pipeline_trace);
+      }
+      if (res.audio_base64) {
+        setTimeout(() => {
+          if (audioRef.current) {
+            audioRef.current.play().catch(() => {});
+          }
+        }, 120);
+      } else if (res.turns?.length) {
+        playWithBrowserVoices(res.turns);
       }
     } catch (e) {
       setVoiceErr(e.message);
@@ -86,12 +112,94 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
     }
   };
 
-  const total = Math.max(1, (debate.bull_score || 0) + (debate.bear_score || 0));
-  const bullPct = Math.round(((debate.bull_score || 50) / total) * 100);
-  const bearPct = 100 - bullPct;
+  const handleAudioTimeUpdate = () => {
+    const el = audioRef.current;
+    const turns = voiceData?.turns || [];
+    if (!el || !turns.length) return;
+    const t = el.currentTime;
+    const found = turns.findIndex((turn) => t >= turn.start_sec && t < turn.end_sec);
+    if (found !== -1) {
+      setActiveTurnIdx(found);
+    } else if (t >= turns[turns.length - 1].end_sec) {
+      setActiveTurnIdx(turns.length - 1);
+    }
+  };
+
+  const hasScores =
+    debate.bull_score !== null &&
+    debate.bull_score !== undefined &&
+    debate.bear_score !== null &&
+    debate.bear_score !== undefined;
+  const total = hasScores ? Math.max(1, debate.bull_score + debate.bear_score) : 1;
+  const bullPct = hasScores ? Math.round((debate.bull_score / total) * 100) : 50;
+  const bearPct = hasScores ? 100 - bullPct : 50;
+
+  const hasVoiceForensics =
+    voiceForensics && (voiceForensics.audio_analyzed || voiceForensics.shifts?.length > 0);
 
   return (
     <div>
+      {hasVoiceForensics && (
+        <div className="card" style={{ marginBottom: 18, borderColor: 'rgba(34, 211, 238, 0.35)' }}>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+            <h3 className="section-title" style={{ margin: 0 }}>
+              <Mic size={16} color="#22d3ee" />
+              Acoustic &amp; Q&amp;A Evasion Timeline
+            </h3>
+            <span className="tag tag-green">
+              <ShieldCheck size={12} /> Accent-Neutral Intra-Speaker Baseline
+            </span>
+          </div>
+
+          {voiceForensics.summary_note && (
+            <p className="small muted" style={{ margin: '0 0 10px', lineHeight: 1.55 }}>
+              {voiceForensics.summary_note}
+            </p>
+          )}
+
+          {voiceForensics.speaker_baselines?.length > 0 && (
+            <div className="row" style={{ marginBottom: 10, gap: 6 }}>
+              <span className="xs dim">Opening Baselines:</span>
+              {voiceForensics.speaker_baselines.map((b, idx) => (
+                <span key={idx} className="tag tag-neutral xs">{b}</span>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            {(voiceForensics.shifts || []).map((s, idx) => (
+              <div key={idx} className="card-subtle">
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <span className="tag tag-indigo mono">{s.timestamp}</span>
+                    <strong className="small">{s.speaker_role}</strong>
+                    <span className={`tag ${EVASION_TAG[s.evasion_type] || 'tag-neutral'}`}>
+                      {s.evasion_type.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  {s.contradicting_metric_id && (
+                    <span className="tag tag-red mono">vs {s.contradicting_metric_id}</span>
+                  )}
+                </div>
+                <div className="xs" style={{ color: '#c7d2fe', marginBottom: 4 }}>
+                  <strong>Challenged:</strong> {s.metric_challenged}
+                </div>
+                <div className="small" style={{ color: '#e2e8f0', fontStyle: 'italic', marginBottom: 5 }}>
+                  &ldquo;{s.verbatim_excerpt}&rdquo;
+                </div>
+                <div className="xs muted">
+                  <strong>Intra-Speaker Shift:</strong> {s.baseline_vs_qa_shift}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="xs dim" style={{ marginTop: 10 }}>
+            {voiceForensics.limitation_note}
+          </div>
+        </div>
+      )}
+
       <div className="card" style={{ marginBottom: 18 }}>
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
           <h3 className="section-title" style={{ margin: 0 }}>
@@ -99,9 +207,9 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
             Grounded Bull vs. Bear Arbiter Verdict
           </h3>
           <div className="row mono xs">
-            <span style={{ color: '#6ee7b7' }}>BULL {debate.bull_score}/100</span>
+            <span style={{ color: '#6ee7b7' }}>BULL {debate.bull_score ?? 'N/A'}/100</span>
             <span className="dim">vs</span>
-            <span style={{ color: '#fca5a5' }}>BEAR {debate.bear_score}/100</span>
+            <span style={{ color: '#fca5a5' }}>BEAR {debate.bear_score ?? 'N/A'}/100</span>
           </div>
         </div>
 
@@ -120,27 +228,29 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={handleGenerateVoiceDebate}
+            onClick={handlePlayCrossExam}
             disabled={voiceLoading || !analysisId}
           >
-            {voiceLoading ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />}
-            {voiceData ? 'Regenerate Voice Debate' : 'Generate Bull vs. Bear Voice Debate'}
+            {voiceLoading ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
+            {voiceData ? 'Replay / Regenerate Cross-Exam Audio' : 'Play Cross-Examination Audio'}
           </button>
           {voiceData && (
             <div className="row">
               <span className={`tag ${voiceData.tts_status === 'gemini_tts' ? 'tag-green' : 'tag-indigo'}`}>
-                {voiceData.tts_status === 'gemini_tts' ? 'Gemini Multi-Speaker TTS' : 'Browser 2-Voice Fallback'}
+                {voiceData.tts_status === 'gemini_tts'
+                  ? `Gemini Multi-Speaker TTS · ~${Math.round(voiceData.duration_estimate_sec || 0)}s`
+                  : `Synchronized Script · ~${Math.round(voiceData.duration_estimate_sec || 0)}s`}
               </span>
               {!browserPlaying ? (
                 <button
                   type="button"
                   className="btn btn-sm"
-                  onClick={() => playWithBrowserVoices(voiceData.lines)}
+                  onClick={() => playWithBrowserVoices(voiceData.turns)}
                 >
-                  <Volume2 size={14} color="#22d3ee" /> Read Dialogue Live
+                  <Volume2 size={14} color="#22d3ee" /> Browser Voice Readout
                 </button>
               ) : (
-                <button type="button" className="btn btn-sm" onClick={stopSpeech}>
+                <button type="button" className="btn btn-sm" onClick={stopPlayback}>
                   <Square size={13} color="#ef4444" /> Stop
                 </button>
               )}
@@ -148,7 +258,11 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
           )}
         </div>
 
-        {voiceErr && <div className="banner banner-error" style={{ marginTop: 12, marginBottom: 0 }}>{voiceErr}</div>}
+        {voiceErr && (
+          <div className="banner banner-error" style={{ marginTop: 12, marginBottom: 0 }}>
+            {voiceErr}
+          </div>
+        )}
 
         {voiceData && (
           <div className="card-subtle" style={{ marginTop: 14, borderColor: 'rgba(99, 102, 241, 0.35)' }}>
@@ -161,38 +275,44 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
               <audio
                 ref={audioRef}
                 controls
+                onTimeUpdate={handleAudioTimeUpdate}
+                onEnded={() => setActiveTurnIdx(-1)}
                 style={{ width: '100%', marginBottom: 12 }}
-                src={`data:${voiceData.audio_mime || 'audio/wav'};base64,${voiceData.audio_base64}`}
+                src={`data:${voiceData.mime_type || 'audio/wav'};base64,${voiceData.audio_base64}`}
               />
             )}
 
             <div style={{ display: 'grid', gap: 8 }}>
-              {voiceData.lines.map((line, i) => {
-                const isBull = line.speaker === 'Bull';
-                const isBear = line.speaker === 'Bear';
-                const active = speakingIdx === i;
+              {(voiceData.turns || []).map((turn, i) => {
+                const isBull = turn.speaker === 'Bull';
+                const active = activeTurnIdx === i;
                 return (
                   <div
                     key={i}
                     style={{
-                      padding: '8px 11px',
+                      padding: '9px 12px',
                       borderRadius: 8,
                       border: active ? '1px solid var(--cyan)' : '1px solid var(--border)',
-                      borderLeft: `3px solid ${isBull ? 'var(--green)' : isBear ? 'var(--red)' : 'var(--accent)'}`,
-                      background: active ? 'rgba(34, 211, 238, 0.1)' : 'rgba(7, 11, 20, 0.55)',
+                      borderLeft: `3px solid ${isBull ? 'var(--green)' : 'var(--red)'}`,
+                      background: active ? 'rgba(34, 211, 238, 0.12)' : 'rgba(7, 11, 20, 0.55)',
+                      transition: 'all 0.2s ease',
                     }}
                   >
-                    <span
-                      className="mono xs"
-                      style={{
-                        fontWeight: 700,
-                        color: isBull ? '#6ee7b7' : isBear ? '#fca5a5' : '#a5b4fc',
-                        marginRight: 8,
-                      }}
-                    >
-                      {line.speaker.toUpperCase()}:
-                    </span>
-                    <span className="small" style={{ color: '#e2e8f0' }}>{line.text}</span>
+                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: 3 }}>
+                      <span
+                        className="mono xs"
+                        style={{
+                          fontWeight: 700,
+                          color: isBull ? '#6ee7b7' : '#fca5a5',
+                        }}
+                      >
+                        {turn.role_label?.toUpperCase() || turn.speaker.toUpperCase()}
+                      </span>
+                      <span className="tag tag-neutral mono" style={{ fontSize: '0.68rem' }}>
+                        {turn.cited_metric_or_card_id}
+                      </span>
+                    </div>
+                    <span className="small" style={{ color: '#e2e8f0' }}>{turn.text}</span>
                   </div>
                 );
               })}
@@ -213,7 +333,14 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
                 <p className="small muted" style={{ margin: '0 0 6px', lineHeight: 1.5 }}>
                   {simpleMode ? p.simple_takeaway : p.evidence}
                 </p>
-                <span className="tag tag-green mono">{p.supporting_metric}</span>
+                <div className="row" style={{ gap: 6 }}>
+                  <span className="tag tag-green mono">{p.supporting_metric}</span>
+                  {p.citation_ref && (
+                    <span className="tag tag-neutral mono xs">
+                      <Link2 size={10} /> {p.citation_ref}
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -241,7 +368,14 @@ export default function DebateArena({ analysisId, debate, simpleMode, onTraceApp
                 <p className="small muted" style={{ margin: '0 0 6px', lineHeight: 1.5 }}>
                   {simpleMode ? p.simple_takeaway : p.evidence}
                 </p>
-                <span className="tag tag-red mono">{p.supporting_metric}</span>
+                <div className="row" style={{ gap: 6 }}>
+                  <span className="tag tag-red mono">{p.supporting_metric}</span>
+                  {p.citation_ref && (
+                    <span className="tag tag-neutral mono xs">
+                      <Link2 size={10} /> {p.citation_ref}
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>

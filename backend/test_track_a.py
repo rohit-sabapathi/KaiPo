@@ -22,7 +22,7 @@ from app.main import app
 from app.samples import load_sample_content
 from app.schemas import ExecutiveClaim, FinancialMetricRaw
 from app.snapshots import list_snapshots, load_snapshot, save_snapshot
-from app.verifier import run_forensic_checks, verify_metrics
+from app.verifier import compute_fcf_reconciliation_check, run_forensic_checks, verify_metrics
 
 
 def test_routes() -> None:
@@ -62,20 +62,24 @@ def test_verifier_all_checks() -> None:
         FinancialMetricRaw(key="sbc", label="SBC", current_value=220.0, prior_value=140.0, unit="INR Cr"),
         FinancialMetricRaw(key="deferred_revenue", label="Deferred Rev", current_value=1400.0, prior_value=1300.0, unit="INR Cr"),
     ]
-    verified = verify_metrics(raw)
+    verified, _ = verify_metrics(raw)
     checks = {c.check_id: c for c in run_forensic_checks(verified)}
+    fcf_recon = compute_fcf_reconciliation_check(verified)
+    assert fcf_recon is not None, "Expected FCF reconciliation check for Honesty Score!"
+    checks["fcf_reconciliation"] = fcf_recon
     required = {
         "inventory_divergence",
         "receivables_divergence",
         "cash_conversion",
         "gross_margin_verify",
-        "fcf_reconciliation",
+        "operating_margin_verify",
+        "revenue_growth",
+        "free_cash_flow",
+        "debt_to_cash_ratio",
         "debt_surge",
         "sbc_dilution",
-        "operating_margin_verify",
-        "debt_to_cash_ratio",
-        "cash_runway",
         "deferred_rev_divergence",
+        "fcf_reconciliation",
     }
     missing = required - set(checks.keys())
     assert not missing, f"Missing forensic checks: {missing}"

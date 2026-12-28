@@ -47,6 +47,30 @@ export default function PromiseTracker({ items, simpleMode }) {
               <p className="small muted" style={{ margin: 0, lineHeight: 1.55 }}>
                 {simpleMode ? item.simple_explanation : item.evidence}
               </p>
+              {item.verbatim_quote && (
+                <div
+                  className="xs"
+                  style={{
+                    marginTop: 6,
+                    padding: '6px 9px',
+                    borderRadius: 6,
+                    background: 'rgba(15, 23, 42, 0.65)',
+                    borderLeft: '2px solid rgba(165, 180, 252, 0.5)',
+                    color: '#cbd5e1',
+                    fontStyle: 'italic',
+                  }}
+                >
+                  &ldquo;{item.verbatim_quote}&rdquo;
+                </div>
+              )}
+              {(item.confidence || item.limitation_note) && (
+                <div className="row xs dim" style={{ marginTop: 6, justifyContent: 'space-between' }}>
+                  <span>{item.limitation_note}</span>
+                  {item.confidence && (
+                    <span className="mono">Confidence: {String(item.confidence).toUpperCase()}</span>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

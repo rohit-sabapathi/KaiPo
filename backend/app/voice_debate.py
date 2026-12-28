@@ -78,7 +78,7 @@ def generate_voice_debate(
     )
     prompt = f"""
 Write a crisp, high-energy, 40-to-55-second spoken trading-floor debate about:
-{analysis.company_name} ({analysis.ticker}, {analysis.period}, KaiPo Score: {analysis.kaipo_score}/100).
+{analysis.company_name} ({analysis.ticker}, {analysis.period}, Health Score: {f'{analysis.kaipo_score}/100' if analysis.kaipo_score is not None else 'Not enough data'}).
 
 BULL FACTS (use ONLY these):
 {bull_summary}

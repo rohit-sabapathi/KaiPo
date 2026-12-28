@@ -12,9 +12,14 @@ load_dotenv(PROJECT_ROOT / ".env")
 load_dotenv(BASE_DIR / ".env", override=False)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL", "gemini-2.5-flash").strip()
-GEMINI_PRO_MODEL = os.getenv("GEMINI_PRO_MODEL", "gemini-2.5-pro").strip()
-GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
+
+# Current GA Gemini 3 models (verified via ai.google.dev docs — retired 2.0/2.5 defaults removed)
+# Extraction is pinned to one model for repeatability; fallback runs are flagged and NEVER cached.
+GEMINI_EXTRACTION_MODEL = os.getenv("GEMINI_EXTRACTION_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL", "gemini-3.8-flash").strip()
+GEMINI_PRO_MODEL = os.getenv("GEMINI_PRO_MODEL", "gemini-3.8-flash").strip()
+GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts").strip()
+
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT", "KaiPoHackathon/1.0 (contact@example.com)"
 ).strip()
@@ -31,6 +36,8 @@ CORS_ORIGINS = [
 SAMPLES_DIR = BASE_DIR / "data" / "samples"
 SNAPSHOTS_DIR = BASE_DIR / "data" / "snapshots"
 SNAPSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+EXTRACTION_CACHE_DIR = BASE_DIR / "data" / "extraction_cache"
+EXTRACTION_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 UPLOADS_DIR = BASE_DIR / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 

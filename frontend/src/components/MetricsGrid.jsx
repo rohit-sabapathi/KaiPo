@@ -21,13 +21,27 @@ export default function MetricsGrid({ metrics, pythonChecks, simpleMode }) {
           <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))' }}>
             {pythonChecks.map((c) => {
               const tagClass =
-                c.severity === 'red' ? 'tag-red' : c.severity === 'amber' ? 'tag-amber' : 'tag-green';
+                c.severity === 'red'
+                  ? 'tag-red'
+                  : c.severity === 'amber'
+                    ? 'tag-amber'
+                    : c.severity === 'green'
+                      ? 'tag-green'
+                      : 'tag-neutral';
+              const borderVar =
+                c.severity === 'red'
+                  ? 'var(--red)'
+                  : c.severity === 'amber'
+                    ? 'var(--amber)'
+                    : c.severity === 'green'
+                      ? 'var(--green)'
+                      : 'var(--border-strong)';
               return (
-                <div key={c.check_id} className={`card-subtle`} style={{ borderLeft: `3px solid var(--${c.severity})` }}>
+                <div key={c.check_id} className="card-subtle" style={{ borderLeft: `3px solid ${borderVar}` }}>
                   <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span className={`tag ${tagClass}`}>{c.severity.toUpperCase()}</span>
+                    <span className={`tag ${tagClass}`}>{c.severity.replace('_', ' ').toUpperCase()}</span>
                     <span className="xs dim" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <CheckCircle2 size={12} color="#10b981" /> Verified via Python
+                      <CheckCircle2 size={12} color="#10b981" /> {c.weight > 0 ? `w=${c.weight}` : 'Python'}
                     </span>
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{c.title}</div>

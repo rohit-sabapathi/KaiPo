@@ -22,6 +22,17 @@ class SampleMeta:
 
 BUILTIN_SAMPLES: list[SampleMeta] = [
     SampleMeta(
+        sample_id="us_anthropic_s1_q3_2026",
+        title="Anthropic, PBC (S-1)",
+        ticker="ANTH",
+        market="US",
+        period="Q3 / 9M 2026",
+        currency="USD",
+        badge="Anti-Bias · Dual-Lens S-1",
+        description="Flagship benchmark: $33.2B 9M revenue ($65B+ run-rate), compute margin jump (48%→58.2%), -$567M op loss, $901B commitments, vs. $72.4B non-cash convertible note loss.",
+        filename="us_anthropic_s1_q3_2026.txt",
+    ),
+    SampleMeta(
         sample_id="us_apex_retail_q2",
         title="Apex Outdoor Retail",
         ticker="APEX",

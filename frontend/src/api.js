@@ -89,3 +89,10 @@ export async function generateVoiceDebate(payload) {
   });
   return handleResponse(res);
 }
+
+export async function fetchDebateAudio(analysisId) {
+  const res = await fetch(`${API_BASE}/api/debate/audio/${encodeURIComponent(analysisId)}`, {
+    method: 'POST',
+  });
+  return handleResponse(res);
+}
