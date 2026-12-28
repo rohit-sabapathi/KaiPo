@@ -13,7 +13,7 @@ const QUICK_FILLS = [
   },
 ];
 
-const BAR_COLORS = ['#0A0A0A', '#E11D2E', '#525252', '#8A8680', '#B91423'];
+const BAR_COLORS = ['#0A0A0A', '#EA580C', '#525252', '#8A8680', '#C2410C'];
 
 function formatMoney(val, currency) {
   const num = Number(val || 0);

@@ -19,7 +19,7 @@ export default function Header({
         <button type="button" className="brand" onClick={onReset}>
           <KaiPoLogo size={30} />
           <span>
-            <span className="brand-name">KaiPo</span>
+            <span className="brand-name">Kai Po</span>
             <span className="brand-sub">Earnings Forensics</span>
           </span>
         </button>

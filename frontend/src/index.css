@@ -16,12 +16,21 @@
   --gray-300: #b8b4ad;
   --gray-400: #8a8680;
 
-  /* Signal Red */
-  --red: #e11d2e;
-  --red-dark: #b91423;
-  --red-glass: rgba(225, 29, 46, 0.1);
-  --red-tint: rgba(225, 29, 46, 0.06);
-  --red-border: rgba(225, 29, 46, 0.45);
+  /* Brand Accent: Energizing Signal Orange */
+  --orange: #ea580c;
+  --orange-dark: #c2410c;
+  --orange-glass: rgba(234, 88, 12, 0.1);
+  --orange-tint: rgba(234, 88, 12, 0.055);
+  --orange-border: rgba(234, 88, 12, 0.45);
+
+  /* Reserved Strictly for Losses, Negative Bars & Negative Numbers */
+  --loss: #dc2626;
+  --loss-tint: rgba(220, 38, 38, 0.06);
+  --red: var(--orange);
+  --red-dark: var(--orange-dark);
+  --red-glass: var(--orange-glass);
+  --red-tint: var(--orange-tint);
+  --red-border: var(--orange-border);
 
   /* Glass Surfaces */
   --glass: rgba(255, 255, 255, 0.68);
@@ -613,8 +622,8 @@ a:hover {
 }
 
 .badge-risk {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--loss);
+  border-color: var(--loss);
   color: var(--white);
 }
 
@@ -657,9 +666,9 @@ a:hover {
 }
 
 .banner-risk {
-  border-color: var(--red);
-  border-left: 5px solid var(--red);
-  background: var(--red-tint);
+  border-color: var(--loss);
+  border-left: 5px solid var(--loss);
+  background: var(--loss-tint);
   color: var(--ink);
 }
 
@@ -843,7 +852,7 @@ a:hover {
 
 .score-good { color: var(--ink); }
 .score-warn { color: var(--ink-2); }
-.score-risk { color: var(--red); }
+.score-risk { color: var(--loss); }
 .score-na { font-size: 1.75rem; opacity: 0.85; }
 
 .company-heading {
@@ -881,8 +890,8 @@ a:hover {
 .check-good { border-left-color: var(--ink); }
 .check-warn { border-left-color: var(--gray-400); }
 .check-risk {
-  border-left-color: var(--red);
-  background: rgba(255, 245, 246, 0.78);
+  border-left-color: var(--loss);
+  background: rgba(255, 245, 245, 0.8);
 }
 
 .metric-card {
@@ -931,8 +940,8 @@ a:hover {
 .receipt-good { border-left-color: var(--ink); }
 .receipt-warn { border-left-color: var(--gray-400); }
 .receipt-risk {
-  border-left-color: var(--red);
-  background: rgba(255, 245, 246, 0.8);
+  border-left-color: var(--loss);
+  background: rgba(255, 245, 245, 0.82);
 }
 
 .receipt-split {

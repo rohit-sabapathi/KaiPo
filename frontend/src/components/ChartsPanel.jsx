@@ -72,7 +72,7 @@ export default function ChartsPanel({ metrics, currency }) {
             const cWidth = (Math.abs(m.current_value) / maxAbs) * 100;
             const currColor =
               m.current_value < 0 || m.signal === 'negative'
-                ? 'var(--red)'
+                ? 'var(--loss)'
                 : m.signal === 'warning'
                   ? 'var(--gray-400)'
                   : 'var(--ink)';
@@ -137,7 +137,7 @@ export default function ChartsPanel({ metrics, currency }) {
               const barPct = Math.min(100, (Math.abs(pct) / maxGrowth) * 100);
               const color =
                 m.signal === 'negative' || pct < 0
-                  ? 'var(--red)'
+                  ? 'var(--loss)'
                   : m.signal === 'warning'
                     ? 'var(--gray-400)'
                     : 'var(--ink)';

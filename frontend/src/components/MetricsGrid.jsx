@@ -114,7 +114,14 @@ export default function MetricsGrid({
                   )}
                 </div>
 
-                <div className="metric-value">
+                <div
+                  className="metric-value"
+                  style={
+                    m.current_value !== null && m.current_value !== undefined && m.current_value < 0
+                      ? { color: 'var(--loss)' }
+                      : undefined
+                  }
+                >
                   {fmtVal(m.current_value, m.unit)}{' '}
                   {m.unit !== '%' && <span className="xs dim mono">{m.unit}</span>}
                 </div>
