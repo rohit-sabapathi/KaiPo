@@ -62,7 +62,9 @@ export default function ChartsPanel({ metrics, currency }) {
           <div className="row xs mono dim">
             <span>Prior (gray)</span>
             <span>·</span>
-            <span>Current (black / red risk)</span>
+            <span style={{ color: 'var(--gain-ink)' }}>Gain (green)</span>
+            <span>·</span>
+            <span style={{ color: 'var(--loss)' }}>Loss (red)</span>
           </div>
         </div>
 
@@ -73,9 +75,17 @@ export default function ChartsPanel({ metrics, currency }) {
             const currColor =
               m.current_value < 0 || m.signal === 'negative'
                 ? 'var(--loss)'
-                : m.signal === 'warning'
-                  ? 'var(--gray-400)'
-                  : 'var(--ink)';
+                : m.signal === 'positive'
+                  ? 'var(--gain)'
+                  : m.signal === 'warning'
+                    ? 'var(--gray-400)'
+                    : 'var(--ink)';
+            const deltaColor =
+              m.signal === 'positive'
+                ? 'var(--gain-ink)'
+                : m.signal === 'negative' || (m.delta_pct !== null && m.delta_pct < 0)
+                  ? 'var(--loss)'
+                  : undefined;
             const badgeCls =
               m.signal === 'positive'
                 ? 'badge-good'
@@ -96,9 +106,14 @@ export default function ChartsPanel({ metrics, currency }) {
                   <strong className="small">{m.label}</strong>
                   <div className="row mono xs">
                     <span className="dim">Prior {fmtCompact(m.prior_value)}</span>
-                    <strong>Curr {fmtCompact(m.current_value)}</strong>
+                    <strong style={{ color: m.current_value < 0 ? 'var(--loss)' : m.signal === 'positive' ? 'var(--gain-ink)' : undefined }}>
+                      Curr {fmtCompact(m.current_value)}
+                    </strong>
                     {m.delta_pct !== null && m.delta_pct !== undefined && (
-                      <span className={`badge ${badgeCls}`}>
+                      <span
+                        className={`badge ${badgeCls}`}
+                        style={deltaColor ? { color: deltaColor, borderColor: deltaColor, background: '#fff' } : undefined}
+                      >
                         {m.delta_pct > 0 ? '+' : ''}
                         {m.delta_pct.toFixed(1)}%
                       </span>
@@ -138,9 +153,9 @@ export default function ChartsPanel({ metrics, currency }) {
               const color =
                 m.signal === 'negative' || pct < 0
                   ? 'var(--loss)'
-                  : m.signal === 'warning'
-                    ? 'var(--gray-400)'
-                    : 'var(--ink)';
+                  : m.signal === 'positive' || pct > 0
+                    ? 'var(--gain)'
+                    : 'var(--gray-400)';
 
               return (
                 <div key={m.key} className="chart-row-div">

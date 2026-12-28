@@ -106,7 +106,16 @@ export default function MetricsGrid({
                     {m.period_months && m.period_months !== 3 ? ` (${m.period_months}M)` : ''}
                   </span>
                   {m.delta_pct !== null && m.delta_pct !== undefined && (
-                    <span className={`badge mono ${badgeCls}`}>
+                    <span
+                      className={`badge mono ${badgeCls}`}
+                      style={
+                        m.signal === 'positive'
+                          ? { color: 'var(--gain-ink)', borderColor: 'var(--gain)', background: '#fff' }
+                          : m.signal === 'negative'
+                            ? { color: 'var(--loss)', borderColor: 'var(--loss)', background: '#fff' }
+                            : undefined
+                      }
+                    >
                       {m.delta_pct > 0 ? '+' : ''}
                       {m.delta_pct.toFixed(1)}
                       {m.unit === '%' || m.key.endsWith('_pct') ? ' pp' : '%'}
@@ -119,7 +128,9 @@ export default function MetricsGrid({
                   style={
                     m.current_value !== null && m.current_value !== undefined && m.current_value < 0
                       ? { color: 'var(--loss)' }
-                      : undefined
+                      : m.signal === 'positive'
+                        ? { color: 'var(--gain-ink)' }
+                        : undefined
                   }
                 >
                   {fmtVal(m.current_value, m.unit)}{' '}

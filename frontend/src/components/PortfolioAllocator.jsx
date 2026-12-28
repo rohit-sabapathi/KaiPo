@@ -230,7 +230,7 @@ export default function PortfolioAllocator({ onOpenAnalysis }) {
               </div>
               <div className="surface-tight">
                 <div className="eyebrow">Allocated ({allocatedItems.length})</div>
-                <div className="allocator-amount red">
+                <div className="allocator-amount" style={{ color: 'var(--gain-ink)' }}>
                   {formatMoney(result.total_allocated, result.currency)}
                 </div>
               </div>
@@ -334,7 +334,17 @@ export default function PortfolioAllocator({ onOpenAnalysis }) {
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
-                      <div className="allocator-amount">
+                      <div
+                        className="allocator-amount"
+                        style={{
+                          color:
+                            item.status === 'allocated'
+                              ? 'var(--gain-ink)'
+                              : item.status === 'error'
+                                ? 'var(--loss)'
+                                : undefined,
+                        }}
+                      >
                         {formatMoney(item.allocation_amount, result.currency)}
                       </div>
                       <div className="mono xs muted">{item.allocation_pct.toFixed(2)}%</div>

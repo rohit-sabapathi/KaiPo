@@ -23,7 +23,9 @@
   --orange-tint: rgba(234, 88, 12, 0.055);
   --orange-border: rgba(234, 88, 12, 0.45);
 
-  /* Reserved Strictly for Losses, Negative Bars & Negative Numbers */
+  /* Reserved Strictly for Losses, Gains, Charts & Amounts */
+  --gain: #059669;
+  --gain-ink: #047857;
   --loss: #dc2626;
   --loss-tint: rgba(220, 38, 38, 0.06);
   --red: var(--orange);
