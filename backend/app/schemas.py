@@ -159,6 +159,8 @@ class AnalysisResponse(BaseModel):
     analysis_id: str
     is_sample: bool = False
     sample_id: Optional[str] = None
+    is_fallback_snapshot: bool = False
+    snapshot_saved_at: Optional[str] = None
     company_name: str
     ticker: str
     market: Literal["US", "IN"]
@@ -217,3 +219,31 @@ class LiveTickerResponse(BaseModel):
     cik: Optional[str] = None
     latest_filings: list[dict] = Field(default_factory=list)
     note: str
+
+
+class SecUrlAnalyzeRequest(BaseModel):
+    url: str
+    ticker: Optional[str] = None
+    enable_search: bool = True
+
+
+class CacheBenchmarkRequest(BaseModel):
+    analysis_id: str
+    question: str = (
+        "Summarize the top 3 financial divergences or risks strictly using the verified numbers."
+    )
+
+
+class CacheBenchmarkResponse(BaseModel):
+    analysis_id: str
+    cache_available: bool
+    question: str
+    uncached_ms: int
+    cached_ms: Optional[int] = None
+    speedup_pct: Optional[float] = None
+    uncached_tokens_in: Optional[int] = None
+    cached_tokens_in: Optional[int] = None
+    tokens_saved: Optional[int] = None
+    model: str
+    note: str
+    pipeline_trace: list[PipelineStep] = Field(default_factory=list)

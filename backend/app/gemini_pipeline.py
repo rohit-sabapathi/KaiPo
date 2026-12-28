@@ -16,9 +16,13 @@ from .config import (
     GEMINI_PRO_MODEL,
     has_valid_api_key,
 )
+import tempfile
+from pathlib import Path
+
 from .schemas import (
     AnalysisResponse,
     AskResponse,
+    CacheBenchmarkResponse,
     ExtractionPayload,
     ForensicSynthesisPayload,
     GroundingResult,
@@ -68,7 +72,45 @@ def extract_pdf_text(file_bytes: bytes) -> str:
     return "\n\n".join(chunks)
 
 
+INLINE_BYTE_LIMIT = 10 * 1024 * 1024  # Switch to Gemini Files API above 10 MB
+
+
+def _upload_large_file(
+    client: genai.Client,
+    data: bytes,
+    mime_type: str,
+    suffix: str,
+    display_name: str,
+):
+    """Upload large PDF/audio via Gemini Files API and poll until ACTIVE."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(data)
+        tmp_path = Path(tmp.name)
+
+    try:
+        uploaded = client.files.upload(
+            file=str(tmp_path),
+            config=types.UploadFileConfig(mime_type=mime_type, display_name=display_name),
+        )
+        # Poll until processing finishes (especially important for long audio/PDF)
+        for _ in range(30):
+            state = str(getattr(uploaded, "state", "")).upper()
+            if "ACTIVE" in state or state == "":
+                break
+            if "FAILED" in state:
+                raise RuntimeError(f"Gemini Files API processing failed for {display_name}.")
+            time.sleep(1.5)
+            uploaded = client.files.get(name=uploaded.name)
+        return uploaded
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
 def _build_content_parts(
+    client: genai.Client,
     text_blob: str,
     pdf_bytes: Optional[bytes] = None,
     pdf_label: str = "Current Filing",
@@ -76,24 +118,56 @@ def _build_content_parts(
     audio_bytes: Optional[bytes] = None,
     audio_mime: Optional[str] = None,
     prompt_text: str = "",
-) -> list:
+) -> tuple[list, list[str], list]:
+    """Build multimodal content parts, automatically upgrading >10MB files to Gemini Files API."""
     parts: list = []
+    modes: list[str] = []
+    uploaded_refs: list = []
+
     if prompt_text:
         parts.append(prompt_text)
     if text_blob:
         parts.append(text_blob)
-    if pdf_bytes and len(pdf_bytes) <= 18 * 1024 * 1024:
+
+    if pdf_bytes:
         parts.append(f"\n--- Attached Multimodal PDF ({pdf_label}) ---")
-        parts.append(types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"))
-    if prior_pdf_bytes and len(prior_pdf_bytes) <= 12 * 1024 * 1024:
+        if len(pdf_bytes) > INLINE_BYTE_LIMIT:
+            ref = _upload_large_file(client, pdf_bytes, "application/pdf", ".pdf", pdf_label)
+            uploaded_refs.append(ref)
+            parts.append(ref)
+            modes.append("Files API (PDF)")
+        else:
+            parts.append(types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"))
+            modes.append("Native PDF")
+
+    if prior_pdf_bytes:
         parts.append("\n--- Attached Multimodal PDF (Prior Quarter Reference) ---")
-        parts.append(types.Part.from_bytes(data=prior_pdf_bytes, mime_type="application/pdf"))
-    if audio_bytes and audio_mime and len(audio_bytes) <= 18 * 1024 * 1024:
+        if len(prior_pdf_bytes) > INLINE_BYTE_LIMIT:
+            ref = _upload_large_file(
+                client, prior_pdf_bytes, "application/pdf", ".pdf", "Prior Quarter Filing"
+            )
+            uploaded_refs.append(ref)
+            parts.append(ref)
+            modes.append("Files API (Dual-Quarter)")
+        else:
+            parts.append(types.Part.from_bytes(data=prior_pdf_bytes, mime_type="application/pdf"))
+            modes.append("Dual-Quarter")
+
+    if audio_bytes and audio_mime:
         parts.append(
             "\n--- Attached Earnings Call Audio (listen for tone, confidence shifts, hesitation, and hedging) ---"
         )
-        parts.append(types.Part.from_bytes(data=audio_bytes, mime_type=audio_mime))
-    return parts
+        suffix = ".wav" if "wav" in audio_mime else (".m4a" if "mp4" in audio_mime else ".mp3")
+        if len(audio_bytes) > INLINE_BYTE_LIMIT:
+            ref = _upload_large_file(client, audio_bytes, audio_mime, suffix, "Earnings Call Audio")
+            uploaded_refs.append(ref)
+            parts.append(ref)
+            modes.append("Files API (Audio)")
+        else:
+            parts.append(types.Part.from_bytes(data=audio_bytes, mime_type=audio_mime))
+            modes.append("Native Audio")
+
+    return parts, modes, uploaded_refs
 
 
 def _run_structured_extraction(
@@ -117,7 +191,8 @@ STRICT EXTRACTION RULES:
 2. Normalize metric keys where possible: revenue, gross_profit, operating_income, net_income,
    operating_cash_flow, capex, free_cash_flow, inventory, accounts_receivable,
    cash_and_equivalents, total_debt, eps, gross_margin_pct, guidance_revenue, deferred_revenue, sbc.
-3. Capture exact current_value and prior_value in the same unit (e.g. 'USD M' or 'INR Cr').
+3. Capture exact current_value and prior_value in the SAME normalized unit (do NOT mix USD B with USD M, or INR Cr with INR Lakh — convert consistently if needed, e.g. 2.58B = 2580 USD M).
+   Always label period_label clearly with YoY vs QoQ (e.g. 'Q2 FY26 vs Q2 FY25 (YoY)').
 4. Quote 4-8 specific executive claims verbatim with speaker, topic, tone, and section/page location.
 5. Detect any prior-quarter promises or guidance targets mentioned so we can audit whether they were kept.
 6. List notable hedging/evasive buzzwords (e.g., "dynamic environment", "timing shift", "transient headwinds").
@@ -126,7 +201,8 @@ STRICT EXTRACTION RULES:
 8. If earnings call audio is attached, set has_audio_tone_signals=true and include tone observations.
 """
     t0 = time.perf_counter()
-    contents = _build_content_parts(
+    contents, media_modes, uploaded_refs = _build_content_parts(
+        client=client,
         text_blob=text_blob,
         pdf_bytes=pdf_bytes,
         prior_pdf_bytes=prior_pdf_bytes,
@@ -134,26 +210,28 @@ STRICT EXTRACTION RULES:
         audio_mime=audio_mime,
         prompt_text=prompt,
     )
-    resp = client.models.generate_content(
-        model=GEMINI_FLASH_MODEL,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            temperature=0.1,
-            response_mime_type="application/json",
-            response_schema=ExtractionPayload,
-        ),
-    )
+    try:
+        resp = client.models.generate_content(
+            model=GEMINI_FLASH_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                response_mime_type="application/json",
+                response_schema=ExtractionPayload,
+            ),
+        )
+    finally:
+        # Clean up temporary remote Files API uploads to avoid quota buildup
+        for ref in uploaded_refs:
+            try:
+                client.files.delete(name=ref.name)
+            except Exception:
+                pass
     latency_ms = int((time.perf_counter() - t0) * 1000)
     tin, tout = _extract_tokens(resp)
     payload = ExtractionPayload.model_validate_json(resp.text)
 
-    used_modes = ["Structured JSON"]
-    if pdf_bytes:
-        used_modes.append("Native PDF")
-    if audio_bytes:
-        used_modes.append("Native Audio")
-    if prior_pdf_bytes:
-        used_modes.append("Dual-Quarter")
+    used_modes = ["Structured JSON"] + media_modes
 
     step = PipelineStep(
         step="1. Structured Extraction",
@@ -753,4 +831,116 @@ Question: {question}
         latency_ms=latency_ms,
         model=GEMINI_FLASH_MODEL,
         pipeline_trace=[trace_step],
+    )
+
+
+def benchmark_context_cache(
+    *,
+    analysis_id: str,
+    question: str,
+) -> CacheBenchmarkResponse:
+    """Measure uncached (direct context) vs Gemini Context Cache latency and token usage."""
+    client = _get_client()
+    if analysis_id not in ANALYSES_STORE:
+        raise KeyError("Analysis session not found. Please run an analysis first.")
+
+    context_text = SOURCE_TEXT_STORE.get(analysis_id, "")
+    cache_name = CACHE_STORE.get(analysis_id)
+    analysis = ANALYSES_STORE[analysis_id]
+    prompt = f"""
+Briefly answer using ONLY verified numbers for {analysis.company_name} ({analysis.ticker}, {analysis.period}):
+{question}
+"""
+    trace: list[PipelineStep] = []
+
+    # 1. Uncached run
+    t0 = time.perf_counter()
+    uncached_resp = client.models.generate_content(
+        model=GEMINI_FLASH_MODEL,
+        contents=f"{context_text}\n\n{prompt}",
+        config=types.GenerateContentConfig(temperature=0.1),
+    )
+    uncached_ms = int((time.perf_counter() - t0) * 1000)
+    u_in, u_out = _extract_tokens(uncached_resp)
+    trace.append(
+        PipelineStep(
+            step="Benchmark · Uncached",
+            tool="Direct Context",
+            model=GEMINI_FLASH_MODEL,
+            latency_ms=uncached_ms,
+            status="ok",
+            detail=f"Direct prompt ({u_in or '?'} input tokens).",
+            tokens_in=u_in,
+            tokens_out=u_out,
+        )
+    )
+
+    if not cache_name:
+        return CacheBenchmarkResponse(
+            analysis_id=analysis_id,
+            cache_available=False,
+            question=question,
+            uncached_ms=uncached_ms,
+            uncached_tokens_in=u_in,
+            model=GEMINI_FLASH_MODEL,
+            note=(
+                f"Filing is ~{analysis.cache_token_estimate or '?'} tokens — below Gemini's minimum "
+                "Context Cache threshold. Upload a larger real 10-Q/10-K PDF to benchmark cache speedup."
+            ),
+            pipeline_trace=trace,
+        )
+
+    # 2. Cached run
+    t1 = time.perf_counter()
+    cached_resp = client.models.generate_content(
+        model=GEMINI_FLASH_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.1,
+            cached_content=cache_name,
+        ),
+    )
+    cached_ms = int((time.perf_counter() - t1) * 1000)
+    c_in, c_out = _extract_tokens(cached_resp)
+    trace.append(
+        PipelineStep(
+            step="Benchmark · Cached",
+            tool="Context Cache HIT",
+            model=GEMINI_FLASH_MODEL,
+            latency_ms=cached_ms,
+            status="cached",
+            detail=f"Cached prompt ({c_in or '?'} fresh input tokens).",
+            tokens_in=c_in,
+            tokens_out=c_out,
+        )
+    )
+
+    speedup_pct = (
+        round(((uncached_ms - cached_ms) / uncached_ms) * 100.0, 1)
+        if uncached_ms > 0
+        else None
+    )
+    tokens_saved = (
+        max(0, u_in - c_in) if u_in is not None and c_in is not None else None
+    )
+    note = (
+        f"Cached call took {cached_ms} ms vs {uncached_ms} ms uncached "
+        f"({speedup_pct:+.1f}% latency delta)."
+        if speedup_pct is not None
+        else "Benchmark completed."
+    )
+
+    return CacheBenchmarkResponse(
+        analysis_id=analysis_id,
+        cache_available=True,
+        question=question,
+        uncached_ms=uncached_ms,
+        cached_ms=cached_ms,
+        speedup_pct=speedup_pct,
+        uncached_tokens_in=u_in,
+        cached_tokens_in=c_in,
+        tokens_saved=tokens_saved,
+        model=GEMINI_FLASH_MODEL,
+        note=note,
+        pipeline_trace=trace,
     )

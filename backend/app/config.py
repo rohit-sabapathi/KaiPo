@@ -28,6 +28,8 @@ CORS_ORIGINS = [
 ]
 
 SAMPLES_DIR = BASE_DIR / "data" / "samples"
+SNAPSHOTS_DIR = BASE_DIR / "data" / "snapshots"
+SNAPSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 UPLOADS_DIR = BASE_DIR / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 

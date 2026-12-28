@@ -10,10 +10,24 @@ from .config import (
     GEMINI_PRO_MODEL,
     has_valid_api_key,
 )
-from .gemini_pipeline import ANALYSES_STORE, ask_filing, run_full_analysis
-from .live_data import lookup_ticker
+from .gemini_pipeline import (
+    ANALYSES_STORE,
+    ask_filing,
+    benchmark_context_cache,
+    run_full_analysis,
+)
+from .live_data import fetch_sec_filing_text, lookup_ticker
 from .samples import list_samples, load_sample_content
-from .schemas import AnalysisResponse, AskRequest, AskResponse, LiveTickerResponse
+from .snapshots import list_snapshots, load_snapshot, save_snapshot
+from .schemas import (
+    AnalysisResponse,
+    AskRequest,
+    AskResponse,
+    CacheBenchmarkRequest,
+    CacheBenchmarkResponse,
+    LiveTickerResponse,
+    SecUrlAnalyzeRequest,
+)
 
 app = FastAPI(
     title="KaiPo API",
@@ -59,7 +73,11 @@ def get_analysis(analysis_id: str):
 
 
 @app.post("/api/analyze/sample/{sample_id}", response_model=AnalysisResponse)
-def analyze_sample(sample_id: str, enable_search: bool = True):
+def analyze_sample(
+    sample_id: str,
+    enable_search: bool = True,
+    use_snapshot_fallback: bool = True,
+):
     try:
         meta, text_content, pdf_bytes = load_sample_content(sample_id)
     except KeyError as exc:
@@ -76,6 +94,44 @@ def analyze_sample(sample_id: str, enable_search: bool = True):
             enable_search=enable_search,
             is_sample=True,
             sample_id=meta.sample_id,
+        )
+    except RuntimeError as exc:
+        if use_snapshot_fallback:
+            snap = load_snapshot(sample_id, reason=str(exc))
+            if snap:
+                ANALYSES_STORE[snap.analysis_id] = snap
+                return snap
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        if use_snapshot_fallback:
+            snap = load_snapshot(sample_id, reason=type(exc).__name__)
+            if snap:
+                ANALYSES_STORE[snap.analysis_id] = snap
+                return snap
+        raise HTTPException(
+            status_code=500, detail=f"Analysis failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
+@app.post("/api/analyze/sec-url", response_model=AnalysisResponse)
+async def analyze_sec_url(req: SecUrlAnalyzeRequest):
+    try:
+        filing_text = await fetch_sec_filing_text(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Failed to fetch SEC filing ({type(exc).__name__}): {exc}",
+        ) from exc
+
+    try:
+        return run_full_analysis(
+            text_content=filing_text,
+            market_hint="US",
+            ticker_hint=req.ticker.strip().upper() if req.ticker else None,
+            enable_search=req.enable_search,
+            is_sample=False,
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -180,3 +236,33 @@ def post_ask(req: AskRequest):
         raise HTTPException(
             status_code=500, detail=f"Q&A failed: {type(exc).__name__}: {exc}"
         ) from exc
+
+
+@app.post("/api/benchmark/cache", response_model=CacheBenchmarkResponse)
+def post_benchmark_cache(req: CacheBenchmarkRequest):
+    try:
+        return benchmark_context_cache(
+            analysis_id=req.analysis_id,
+            question=req.question,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Benchmark failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
+@app.get("/api/snapshots")
+def get_snapshots():
+    return {"snapshots": list_snapshots()}
+
+
+@app.post("/api/snapshots/save/{analysis_id}")
+def post_save_snapshot(analysis_id: str, sample_id: Optional[str] = None):
+    if analysis_id not in ANALYSES_STORE:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    path = save_snapshot(ANALYSES_STORE[analysis_id], sample_id=sample_id)
+    return {"status": "saved", "snapshot_file": path.name, "sample_id": path.stem}

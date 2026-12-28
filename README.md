@@ -33,24 +33,27 @@ flowchart LR
 ## 2. Project Structure
 
 ```text
-hacktowin/
+KaiPo/
 ├── .env.example                 # Copy to .env and add GEMINI_API_KEY
 ├── .gitignore
 ├── README.md
 ├── backend/
 │   ├── requirements.txt
+│   ├── test_track_a.py          # Offline & --live Track A verification script
 │   ├── data/
-│   │   └── samples/             # Drop real US/Indian PDFs here for auto-discovery
-│   │       ├── us_apex_retail_q2.txt
-│   │       ├── in_vayu_motors_q3.txt
-│   │       └── us_nova_cloud_q4.txt
+│   │   ├── samples/             # Drop real US/Indian PDFs here for auto-discovery
+│   │   │   ├── us_apex_retail_q2.txt
+│   │   │   ├── in_vayu_motors_q3.txt
+│   │   │   └── us_nova_cloud_q4.txt
+│   │   └── snapshots/           # Saved verified JSON snapshots for offline fallback
 │   └── app/
 │       ├── config.py            # Env vars, model names, paths
 │       ├── schemas.py           # Pydantic models (API + Gemini response_schema)
-│       ├── verifier.py          # Deterministic Python forensic math checks
-│       ├── gemini_pipeline.py   # Multi-tool Gemini orchestrator + caching + Ask Q&A
-│       ├── live_data.py         # Free SEC EDGAR ticker/filing lookup + India routing
+│       ├── verifier.py          # Deterministic Python forensic math checks (11 checks)
+│       ├── gemini_pipeline.py   # Multi-tool Gemini orchestrator + Files API + caching
+│       ├── live_data.py         # SEC EDGAR lookup + SSRF-safe direct filing fetch
 │       ├── samples.py           # Built-in demo loader + local PDF auto-discovery
+│       ├── snapshots.py         # Offline demo fallback snapshot save/load
 │       └── main.py              # FastAPI routes
 └── frontend/
     ├── package.json
@@ -96,20 +99,20 @@ hacktowin/
 
 Pick tasks from different tracks so everyone can work **simultaneously without merge conflicts**.
 
-#### Track A — Backend & Gemini Pipeline (`backend/app/gemini_pipeline.py`, `verifier.py`, `live_data.py`)
-- [ ] **Real End-to-End Live Test & Prompt Tuning**
+#### Track A — Backend & Gemini Pipeline (`backend/app/gemini_pipeline.py`, `verifier.py`, `live_data.py`, `snapshots.py`)
+- [ ] **Real End-to-End Live Test & Prompt Tuning** *(prompt tuned for consistent units & YoY/QoQ labeling; run `python test_track_a.py --live` once `.env` has `GEMINI_API_KEY`)*
   - Test all 3 demo filings + 1 real US PDF + 1 real Indian PDF using a real `GEMINI_API_KEY`.
   - Verify `response_schema` JSON stability and tune prompts if any edge-case filing returns missing units (`USD M` vs `INR Cr` vs `USD B`).
-- [ ] **Large File Support via Gemini Files API**
-  - Right now PDFs/audio up to 18 MB are sent inline via `types.Part.from_bytes`. Add `client.files.upload(...)` + polling for larger 10-K PDFs (50–200 pages) and longer earnings call audio files.
-- [ ] **Auto-Fetch SEC EDGAR Filing Text Directly**
-  - Extend `live_data.py` so clicking a filing link returned by `/api/ticker/{ticker}` can download and analyze that SEC filing straight inside KaiPo (with proper `SEC_USER_AGENT` header and size guard).
-- [ ] **Expanded Forensic Checks (`verifier.py`)**
-  - Add: **Operating Margin Shift**, **Debt-to-Cash Ratio**, **Cash Runway (quarters)** when FCF < 0, **Deferred Revenue vs. Revenue Growth** (SaaS leading indicator), and **YoY vs. QoQ labeling** accuracy.
-- [ ] **Context Cache Benchmark Endpoint (`POST /api/benchmark/cache`)**
-  - Run the exact same Q&A prompt *once uncached* and *once cached*, returning `uncached_ms`, `cached_ms`, `speedup_pct`, and `tokens_saved` for the **Learning & Experimentation (10 pts)** slide.
-- [ ] **Offline Demo Fallback Snapshot Mode**
-  - Save verified JSON responses for the 3 demo benchmarks (`backend/data/snapshots/`) as an **explicit emergency fallback** in case conference Wi-Fi or API quota drops during judging (clearly labeled `Cached Fallback Snapshot`).
+- [x] **Large File Support via Gemini Files API**
+  - Automatically switches PDFs/audio >10 MB to `client.files.upload(...)` + polls until `ACTIVE` + cleans up remote uploads in `finally`.
+- [x] **Auto-Fetch SEC EDGAR Filing Text Directly**
+  - Added SSRF-safe `fetch_sec_filing_text()` in `live_data.py` + `POST /api/analyze/sec-url` endpoint to fetch, strip HTML, and analyze official SEC filings inside KaiPo.
+- [x] **Expanded Forensic Checks (`verifier.py`)**
+  - Added: **Operating Margin Shift** (`operating_margin_verify`), **Debt-to-Cash Ratio** (`debt_to_cash_ratio`), **Cash Runway (quarters)** (`cash_runway`), and **Deferred Revenue vs. Revenue Growth** (`deferred_rev_divergence`) — **11 total deterministic checks**.
+- [x] **Context Cache Benchmark Endpoint (`POST /api/benchmark/cache`)**
+  - Runs the exact same Q&A prompt *once uncached* and *once cached*, returning `uncached_ms`, `cached_ms`, `speedup_pct`, and `tokens_saved` for the **Learning & Experimentation (10 pts)** slide.
+- [x] **Offline Demo Fallback Snapshot Mode**
+  - Added `backend/app/snapshots.py`, `GET /api/snapshots`, `POST /api/snapshots/save/{analysis_id}`, and automatic transparent fallback (`is_fallback_snapshot=True`) on `/api/analyze/sample/{sample_id}`. *(Populated automatically when running `python test_track_a.py --live`.)*
 
 #### Track B — Real Datasets & Multimodal Audio (`backend/data/samples/`, new voice module)
 - [ ] **Collect 2–3 Real Public Filings**
@@ -224,6 +227,10 @@ Open **`http://localhost:5173`** and click any benchmark card to run **KaiPo**!
 | `POST` | `/api/analyze/upload` | Multipart upload: `filing` (required PDF/TXT), `prior_filing` (optional), `audio` (optional), `market`, `ticker`, `enable_search`. |
 | `POST` | `/api/ask` | Follow-up Q&A with `use_cache`, `use_code_execution`, and `use_search` flags. |
 | `GET` | `/api/analyses/{analysis_id}` | Fetch a previously generated analysis from session memory. |
+| `POST` | `/api/analyze/sec-url` | Fetches an official `sec.gov` filing HTML/TXT directly (SSRF-safe) and runs the full pipeline. |
+| `POST` | `/api/benchmark/cache` | Runs the same prompt uncached vs. cached and reports latency delta & tokens saved. |
+| `GET` | `/api/snapshots` | Lists saved offline fallback snapshots in `backend/data/snapshots/`. |
+| `POST` | `/api/snapshots/save/{analysis_id}` | Saves a verified live analysis JSON as an offline fallback snapshot. |
 
 ---
 

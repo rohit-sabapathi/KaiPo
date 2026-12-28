@@ -1,11 +1,77 @@
 from __future__ import annotations
 
+import re
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+
 import httpx
 from .config import SEC_USER_AGENT
 from .schemas import LiveTickerResponse
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+ALLOWED_SEC_HOSTS = {"www.sec.gov", "data.sec.gov"}
 _cik_cache: dict[str, tuple[str, str]] = {}
+
+
+class _HtmlTextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self._skip = False
+        self._parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in {"script", "style", "noscript"}:
+            self._skip = True
+        elif tag in {"p", "div", "tr", "br", "h1", "h2", "h3", "h4", "li"}:
+            self._parts.append("\n")
+        elif tag in {"td", "th"}:
+            self._parts.append(" | ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript"}:
+            self._skip = False
+        elif tag in {"p", "tr", "h1", "h2", "h3", "h4"}:
+            self._parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip and data.strip():
+            self._parts.append(data)
+
+    def get_text(self) -> str:
+        raw = "".join(self._parts)
+        raw = re.sub(r"[ \t]+", " ", raw)
+        raw = re.sub(r"\n{3,}", "\n\n", raw)
+        return raw.strip()
+
+
+async def fetch_sec_filing_text(url: str, max_chars: int = 160_000) -> str:
+    """Safely download and convert an official SEC EDGAR filing HTML/TXT into clean text."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_SEC_HOSTS:
+        raise ValueError("Only official https://www.sec.gov/... filing URLs are allowed.")
+    if not parsed.path.startswith("/Archives/edgar/data/"):
+        raise ValueError("URL must point to an SEC EDGAR archive document under /Archives/edgar/data/.")
+
+    headers = {"User-Agent": SEC_USER_AGENT, "Accept": "text/html,text/plain,*/*"}
+    async with httpx.AsyncClient(timeout=20.0, headers=headers, follow_redirects=True) as client:
+        resp = await client.get(url)
+        resp.raise_for_status()
+        content_type = resp.headers.get("content-type", "").lower()
+        raw_text = resp.text
+
+    if "html" in content_type or "<html" in raw_text[:600].lower():
+        parser = _HtmlTextExtractor()
+        parser.feed(raw_text)
+        clean_text = parser.get_text()
+    else:
+        clean_text = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
+
+    if len(clean_text) > max_chars:
+        clean_text = (
+            clean_text[:max_chars]
+            + f"\n\n[Truncated to {max_chars:,} characters for hackathon speed — upload PDF directly for full file.]"
+        )
+    return clean_text
 
 
 async def lookup_ticker(ticker: str) -> LiveTickerResponse:
