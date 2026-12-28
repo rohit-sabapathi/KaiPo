@@ -577,6 +577,11 @@ class AskRequest(BaseModel):
     use_cache: bool = True
     use_code_execution: bool = True
     use_search: bool = False
+    # Optional debate turn context when asking mid-debate ("Stop & Ask a Question")
+    debate_turn_index: Optional[int] = None
+    debate_speaker: Optional[str] = None
+    debate_turn_text: Optional[str] = None
+    debate_cited_ref: Optional[str] = None
 
 
 class AskResponse(BaseModel):
@@ -627,3 +632,54 @@ class CacheBenchmarkResponse(BaseModel):
     model: str
     note: str
     pipeline_trace: list[PipelineStep] = Field(default_factory=list)
+
+
+class AllocationRequest(BaseModel):
+    amount: float = Field(gt=0, description="Illustrative budget to allocate (must be > 0).")
+    currency: Literal["USD", "INR"] = "USD"
+    companies: list[str] = Field(
+        min_length=1,
+        max_length=5,
+        description="1 to 5 company names or stock tickers (US or Indian .NS/.BO).",
+    )
+    enable_search: bool = True
+    use_extraction_cache: bool = True
+
+
+class AllocationItem(BaseModel):
+    input_name: str
+    resolved_name: str = ""
+    ticker: str = ""
+    market: Optional[Literal["US", "IN"]] = None
+    period: str = ""
+    status: Literal["allocated", "excluded", "error"]
+    health_score: Optional[int] = None
+    honesty_score: Optional[int] = None
+    verdict_label: str = ""
+    quality_score: Optional[float] = None
+    allocation_pct: float = 0.0
+    allocation_amount: float = 0.0
+    rationale: str = ""
+    key_risks: list[str] = Field(default_factory=list)
+    grounding_sources: list[GroundingSource] = Field(default_factory=list)
+    grounding_status: str = ""
+    analysis_id: Optional[str] = None
+    source_mode: str = ""
+    limitations: list[str] = Field(default_factory=list)
+    error: Optional[str] = None
+
+
+class AllocationResponse(BaseModel):
+    allocation_id: str
+    amount: float
+    currency: Literal["USD", "INR"]
+    items: list[AllocationItem]
+    total_allocated: float
+    unallocated_cash: float
+    methodology: str
+    disclaimer: str = (
+        "Research / simulation only — NOT investment, financial, legal, or trading advice. "
+        "Illustrative weights are computed deterministically from KaiPo's Health and Honesty scores "
+        "with diversification caps; past filings do not predict future returns."
+    )
+    generated_at: str

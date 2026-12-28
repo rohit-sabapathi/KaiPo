@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Upload,
   Sparkles,
-  Globe,
   Mic,
   FileText,
   History,
@@ -90,15 +89,6 @@ export default function InputStage({
           <Sparkles size={16} color="#a5b4fc" />
           One-Click Benchmark Demos (US &amp; India)
         </h2>
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={enableSearch}
-            onChange={(e) => setEnableSearch(e.target.checked)}
-          />
-          <Globe size={14} color="#22d3ee" />
-          Enable Live Google Search Grounding
-        </label>
       </div>
 
       <div className="sample-grid">
@@ -292,6 +282,14 @@ export default function InputStage({
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                       >
                         <strong>{f.form}</strong> · {f.filing_date} <ExternalLink size={11} />
+                        {f.label && (
+                          <span
+                            className={`tag ${f.has_financials ? 'tag-green' : 'tag-neutral'}`}
+                            style={{ fontSize: '0.64rem', padding: '1px 6px' }}
+                          >
+                            {f.label}
+                          </span>
+                        )}
                       </a>
                       {onRunSecUrl && (
                         <button

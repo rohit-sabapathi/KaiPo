@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import re
 from html.parser import HTMLParser
 from typing import Optional
@@ -14,28 +15,48 @@ ALLOWED_SEC_HOSTS = {"www.sec.gov", "data.sec.gov"}
 _cik_cache: dict[str, tuple[str, str]] = {}
 
 
+_SKIP_TAGS = {
+    "script",
+    "style",
+    "noscript",
+    "ix:header",
+    "ix:hidden",
+    "ix:references",
+    "ix:resources",
+    "xbrli:context",
+    "xbrli:unit",
+    "xbrldi:explicitmember",
+}
+
+
 class _HtmlTextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self._skip = False
+        self._skip_depth = 0
         self._parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs) -> None:
-        if tag in {"script", "style", "noscript"}:
-            self._skip = True
-        elif tag in {"p", "div", "tr", "br", "h1", "h2", "h3", "h4", "li"}:
+        tl = tag.lower()
+        if tl in _SKIP_TAGS:
+            self._skip_depth += 1
+        elif self._skip_depth > 0:
+            return
+        elif tl in {"p", "div", "tr", "br", "h1", "h2", "h3", "h4", "li"}:
             self._parts.append("\n")
-        elif tag in {"td", "th"}:
+        elif tl in {"td", "th"}:
             self._parts.append(" | ")
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in {"script", "style", "noscript"}:
-            self._skip = False
-        elif tag in {"p", "tr", "h1", "h2", "h3", "h4"}:
+        tl = tag.lower()
+        if tl in _SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif self._skip_depth > 0:
+            return
+        elif tl in {"p", "tr", "h1", "h2", "h3", "h4"}:
             self._parts.append("\n")
 
     def handle_data(self, data: str) -> None:
-        if not self._skip and data.strip():
+        if self._skip_depth == 0 and data.strip():
             self._parts.append(data)
 
     def get_text(self) -> str:
@@ -49,22 +70,32 @@ async def _resolve_cik(ticker: str) -> Optional[tuple[str, str]]:
     clean = ticker.strip().upper()
     if clean in _cik_cache:
         return _cik_cache[clean]
+    if clean in POPULAR_US_CIKS:
+        return POPULAR_US_CIKS[clean]
     headers = {
         "User-Agent": SEC_USER_AGENT,
         "Accept": "application/json",
         "Accept-Encoding": "gzip, deflate",
     }
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=10.0), headers=headers) as client:
-        resp = await client.get(SEC_TICKERS_URL)
-        resp.raise_for_status()
-        data = resp.json()
-        for entry in data.values():
-            t = str(entry.get("ticker", "")).upper()
-            cik = str(entry.get("cik_str", "")).zfill(10)
-            title = str(entry.get("title", ""))
-            if t:
-                _cik_cache[t] = (cik, title)
-    return _cik_cache.get(clean)
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=10.0), headers=headers) as client:
+                resp = await client.get(SEC_TICKERS_URL)
+                resp.raise_for_status()
+                data = resp.json()
+                for entry in data.values():
+                    t = str(entry.get("ticker", "")).upper()
+                    cik = str(entry.get("cik_str", "")).zfill(10)
+                    title = str(entry.get("title", ""))
+                    if t:
+                        _cik_cache[t] = (cik, title)
+            return _cik_cache.get(clean)
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                await asyncio.sleep(0.6)
+    raise last_exc if last_exc else RuntimeError(f"Failed to resolve SEC CIK for {clean}.")
 
 
 async def fetch_sec_xbrl_summary(ticker: str) -> str:
@@ -82,10 +113,21 @@ async def fetch_sec_xbrl_summary(ticker: str) -> str:
         "Accept": "application/json",
         "Accept-Encoding": "gzip, deflate",
     }
-    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
-        resp = await client.get(url)
-        resp.raise_for_status()
-        facts_json = resp.json()
+    facts_json = None
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
+                resp = await client.get(url)
+                resp.raise_for_status()
+                facts_json = resp.json()
+                break
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                await asyncio.sleep(0.7)
+    if facts_json is None:
+        raise last_exc if last_exc else RuntimeError(f"Failed to fetch SEC XBRL facts for {ticker}.")
 
     us_gaap = facts_json.get("facts", {}).get("us-gaap", {})
     tag_map = [
@@ -103,6 +145,19 @@ async def fetch_sec_xbrl_summary(ticker: str) -> str:
         ("Diluted EPS", ["EarningsPerShareDiluted"], "USD/share", 1.0),
     ]
 
+    # Match comparable durations (never pair 12M 10-K against 9M/3M 10-Q for flow items!)
+    def _duration_days(entry: dict) -> Optional[int]:
+        s_str, e_str = entry.get("start"), entry.get("end")
+        if not s_str or not e_str:
+            return None
+        try:
+            from datetime import date
+            d0 = date.fromisoformat(str(s_str)[:10])
+            d1 = date.fromisoformat(str(e_str)[:10])
+            return (d1 - d0).days
+        except Exception:
+            return None
+
     rows: list[str] = []
     latest_period = "Latest Reported"
     for label, tags, unit, divisor in tag_map:
@@ -110,42 +165,90 @@ async def fetch_sec_xbrl_summary(ticker: str) -> str:
         picked: list[dict] = []
         for tag in tags:
             entries = us_gaap.get(tag, {}).get("units", {}).get(unit_key, [])
-            # Prefer 10-K / 10-Q entries sorted newest first
             filtered = [e for e in entries if e.get("form") in {"10-K", "10-Q"} and e.get("val") is not None]
             if filtered:
-                # Deduplicate by end date keeping newest filing
-                by_end: dict[str, dict] = {}
+                # Deduplicate by (duration_bucket, end_date) keeping newest filing
+                by_key: dict[tuple[str, str], dict] = {}
                 for e in filtered:
                     end = str(e.get("end", ""))
-                    if end and (end not in by_end or str(e.get("filed", "")) >= str(by_end[end].get("filed", ""))):
-                        by_end[end] = e
-                picked = sorted(by_end.values(), key=lambda x: x.get("end", ""), reverse=True)
-                break
+                    dd = _duration_days(e)
+                    if dd is None:
+                        bucket = "INST"
+                    elif 70 <= dd <= 115:
+                        bucket = "3M"
+                    elif 160 <= dd <= 210:
+                        bucket = "6M"
+                    elif 250 <= dd <= 300:
+                        bucket = "9M"
+                    elif 340 <= dd <= 390:
+                        bucket = "12M"
+                    else:
+                        continue
+                    k = (bucket, end)
+                    if end and (k not in by_key or str(e.get("filed", "")) >= str(by_key[k].get("filed", ""))):
+                        e_copy = dict(e)
+                        e_copy["_bucket"] = bucket
+                        by_key[k] = e_copy
+                # Prefer latest 3M for flow items if available, else 12M/6M/9M; balance sheet uses INST
+                all_vals = list(by_key.values())
+                all_vals.sort(key=lambda x: x.get("end", ""), reverse=True)
+                if all_vals:
+                    # Pick most recent bucket with at least 2 entries ~1 year apart if possible
+                    chosen_bucket = all_vals[0]["_bucket"]
+                    same_bucket = [x for x in all_vals if x["_bucket"] == chosen_bucket]
+                    if len(same_bucket) < 2 and chosen_bucket == "12M":
+                        # Check 3M fallback
+                        m3 = [x for x in all_vals if x["_bucket"] == "3M"]
+                        if len(m3) >= 2:
+                            same_bucket = m3
+                            chosen_bucket = "3M"
+                    picked = same_bucket
+                    break
         if len(picked) >= 1:
             curr = picked[0]
             curr_val = round(float(curr["val"]) / divisor, 2)
-            curr_end = curr.get("end", "")
+            curr_end = str(curr.get("end", ""))
             curr_form = curr.get("form", "")
+            bucket = curr.get("_bucket", "3M")
+            pm = "3" if bucket in {"3M", "INST"} else bucket.replace("M", "")
             if latest_period == "Latest Reported" and curr_end:
-                latest_period = f"{curr_form} ended {curr_end}"
-            if len(picked) >= 2:
+                latest_period = f"{curr_form} ended {curr_end} ({bucket})"
+            # Find prior-year comparable (~330 to 400 days earlier) in same bucket
+            prev = None
+            try:
+                from datetime import date
+                cd = date.fromisoformat(curr_end[:10])
+                yoy_candidates = [
+                    x for x in picked[1:]
+                    if 320 <= (cd - date.fromisoformat(str(x.get("end", ""))[:10])).days <= 410
+                ]
+                if yoy_candidates:
+                    prev = yoy_candidates[0]
+            except Exception:
+                pass
+            if prev is None and len(picked) >= 2:
                 prev = picked[1]
+            if prev is not None:
                 prev_val = round(float(prev["val"]) / divisor, 2)
-                rows.append(f"{label} ({curr_end} vs {prev.get('end', '')}) | {curr_val} | {prev_val} | {unit}")
+                rows.append(
+                    f"{label} ({curr_end} vs {prev.get('end', '')}) | {curr_val} | {prev_val} | {unit} | {pm}M"
+                )
             else:
-                rows.append(f"{label} ({curr_end}) | {curr_val} | N/A | {unit}")
+                rows.append(f"{label} ({curr_end}) | {curr_val} | N/A | {unit} | {pm}M")
 
     if not rows:
         raise ValueError(f"No usable US-GAAP XBRL metrics found for {ticker}.")
 
     table = "\n".join(rows)
     return (
-        f"[OFFICIAL SEC EDGAR XBRL COMPANYFACTS FALLBACK]\n"
+        f"[OFFICIAL SEC EDGAR XBRL COMPANYFACTS]\n"
         f"COMPANY: {company_name}\n"
         f"TICKER: {ticker.upper()} (US | CIK {cik})\n"
         f"PERIOD: {latest_period}\n"
-        f"NOTE: Raw filing HTML was unavailable or blocked; loaded official audited SEC XBRL facts directly.\n\n"
-        f"=== LINE ITEM | CURRENT | PRIOR | UNIT ===\n{table}\n\n"
+        f"STATEMENT BASIS: consolidated\n"
+        f"NOTE: Official audited US-GAAP XBRL facts loaded directly from SEC EDGAR (data.sec.gov) "
+        f"with duration-matched YoY comparisons.\n\n"
+        f"=== LINE ITEM | CURRENT | PRIOR | UNIT | PERIOD_MONTHS ===\n{table}\n\n"
         f"Note to analyst: No CEO/CFO narrative transcript is included in XBRL-only facts, "
         f"so focus forensic flags strictly on verified financial trends and clearly note the missing narrative in limitations."
     )
@@ -166,10 +269,21 @@ async def fetch_sec_quarterly_series(ticker: str, max_quarters: int = 8) -> dict
         "Accept": "application/json",
         "Accept-Encoding": "gzip, deflate",
     }
-    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
-        resp = await client.get(url)
-        resp.raise_for_status()
-        facts_json = resp.json()
+    facts_json = None
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
+                resp = await client.get(url)
+                resp.raise_for_status()
+                facts_json = resp.json()
+                break
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                await asyncio.sleep(0.7)
+    if facts_json is None:
+        raise last_exc if last_exc else RuntimeError(f"Failed to fetch SEC XBRL facts for {ticker}.")
 
     us_gaap = facts_json.get("facts", {}).get("us-gaap", {})
     tag_map = {
@@ -207,7 +321,7 @@ async def fetch_sec_quarterly_series(ticker: str, max_quarters: int = 8) -> dict
 async def fetch_sec_filing_text(
     url: str,
     max_chars: int = 160_000,
-    max_download_bytes: int = 2_500_000,
+    max_download_bytes: int = 3_500_000,
     ticker_fallback: Optional[str] = None,
 ) -> str:
     """Safely stream an official SEC EDGAR filing HTML/TXT into clean text, with XBRL fallback."""
@@ -223,49 +337,56 @@ async def fetch_sec_filing_text(
         "Accept-Encoding": "gzip, deflate",
     }
     timeout = httpx.Timeout(25.0, connect=10.0)
+    html_exc: Optional[Exception] = None
 
-    try:
-        chunks: list[bytes] = []
-        total = 0
-        content_type = ""
-        async with httpx.AsyncClient(timeout=timeout, headers=headers, follow_redirects=True) as client:
-            async with client.stream("GET", url) as resp:
-                resp.raise_for_status()
-                content_type = resp.headers.get("content-type", "").lower()
-                async for chunk in resp.aiter_bytes(chunk_size=65_536):
-                    chunks.append(chunk)
-                    total += len(chunk)
-                    if total >= max_download_bytes:
-                        break
-        raw_text = b"".join(chunks).decode("utf-8", errors="replace")
+    for attempt in range(3):
+        try:
+            chunks: list[bytes] = []
+            total = 0
+            content_type = ""
+            async with httpx.AsyncClient(timeout=timeout, headers=headers, follow_redirects=True) as client:
+                async with client.stream("GET", url) as resp:
+                    resp.raise_for_status()
+                    content_type = resp.headers.get("content-type", "").lower()
+                    async for chunk in resp.aiter_bytes(chunk_size=65_536):
+                        chunks.append(chunk)
+                        total += len(chunk)
+                        if total >= max_download_bytes:
+                            break
+            raw_text = b"".join(chunks).decode("utf-8", errors="replace")
 
-        if "html" in content_type or "<html" in raw_text[:800].lower():
-            parser = _HtmlTextExtractor()
-            parser.feed(raw_text)
-            clean_text = parser.get_text()
-        else:
-            clean_text = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
+            if "html" in content_type or "<html" in raw_text[:800].lower():
+                parser = _HtmlTextExtractor()
+                parser.feed(raw_text)
+                clean_text = parser.get_text()
+            else:
+                clean_text = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
 
-        if len(clean_text) < 200 and ticker_fallback:
-            return await fetch_sec_xbrl_summary(ticker_fallback)
-
-        if len(clean_text) > max_chars:
-            clean_text = (
-                clean_text[:max_chars]
-                + f"\n\n[Truncated to {max_chars:,} characters for hackathon speed — upload PDF directly for full file.]"
-            )
-        return clean_text
-    except Exception as html_exc:
-        if ticker_fallback:
-            try:
+            if len(clean_text) < 200 and ticker_fallback:
                 return await fetch_sec_xbrl_summary(ticker_fallback)
-            except Exception:
-                pass
-        raise RuntimeError(
-            f"SEC EDGAR blocked or timed out ({type(html_exc).__name__}: {html_exc}). "
-            f"Tip: set SEC_USER_AGENT in .env to 'KaiPo/1.0 (your-real-email@example.com)' "
-            f"or download & upload the filing PDF directly."
-        ) from html_exc
+
+            if len(clean_text) > max_chars:
+                clean_text = (
+                    clean_text[:max_chars]
+                    + f"\n\n[Truncated to {max_chars:,} characters for hackathon speed — upload PDF directly for full file.]"
+                )
+            return clean_text
+        except Exception as exc:
+            html_exc = exc
+            if attempt < 2:
+                await asyncio.sleep(0.6 * (attempt + 1))
+
+    xbrl_note = ""
+    if ticker_fallback:
+        try:
+            return await fetch_sec_xbrl_summary(ticker_fallback)
+        except Exception as xbrl_exc:
+            xbrl_note = f" XBRL fallback also failed ({type(xbrl_exc).__name__}: {xbrl_exc})."
+    raise RuntimeError(
+        f"SEC EDGAR blocked or timed out ({type(html_exc).__name__}: {html_exc}).{xbrl_note} "
+        f"Tip: set SEC_USER_AGENT in .env to 'KaiPo/1.0 (your-real-email@example.com)' "
+        f"or download & upload the filing PDF directly."
+    ) from html_exc
 
 
 POPULAR_US_CIKS: dict[str, tuple[str, str]] = {
@@ -354,17 +475,40 @@ async def lookup_ticker(ticker: str) -> LiveTickerResponse:
                 accessions = recent.get("accessionNumber", [])
                 primary_docs = recent.get("primaryDocument", [])
 
-                filings = []
+                fin_filings = []
+                event_filings = []
                 for form, fdate, acc, doc in zip(forms, dates, accessions, primary_docs):
-                    if form in {"10-K", "10-Q", "8-K"}:
+                    if form in {"10-K", "10-Q"} and len(fin_filings) < 4:
                         acc_nodash = acc.replace("-", "")
                         cik_int = str(int(cik))
                         url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_nodash}/{doc}"
-                        filings.append(
-                            {"form": form, "filing_date": fdate, "accession": acc, "url": url}
+                        fin_filings.append(
+                            {
+                                "form": form,
+                                "filing_date": fdate,
+                                "accession": acc,
+                                "url": url,
+                                "has_financials": True,
+                                "label": "Full Financials",
+                            }
                         )
-                    if len(filings) >= 6:
+                    elif form == "8-K" and len(event_filings) < 2:
+                        acc_nodash = acc.replace("-", "")
+                        cik_int = str(int(cik))
+                        url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_nodash}/{doc}"
+                        event_filings.append(
+                            {
+                                "form": form,
+                                "filing_date": fdate,
+                                "accession": acc,
+                                "url": url,
+                                "has_financials": False,
+                                "label": "Event Notice",
+                            }
+                        )
+                    if len(fin_filings) >= 4 and len(event_filings) >= 2:
                         break
+                filings = fin_filings + event_filings
 
                 return LiveTickerResponse(
                     ticker=clean,
@@ -372,11 +516,15 @@ async def lookup_ticker(ticker: str) -> LiveTickerResponse:
                     company_name=title,
                     cik=cik,
                     latest_filings=filings,
-                    note=f"Found {len(filings)} recent SEC EDGAR filings for {title} ({clean}).",
+                    note=(
+                        f"Found {len(fin_filings)} full-financial filing(s) (10-Q/10-K) and "
+                        f"{len(event_filings)} recent 8-K event notice(s) for {title} ({clean})."
+                    ),
                 )
         except Exception as exc:
             last_exc = exc
             if attempt == 0:
+                await asyncio.sleep(0.6)
                 continue
 
     return LiveTickerResponse(

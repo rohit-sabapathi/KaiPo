@@ -96,3 +96,17 @@ export async function fetchDebateAudio(analysisId) {
   });
   return handleResponse(res);
 }
+
+export async function allocatePortfolio(payload) {
+  const res = await fetch(`${API_BASE}/api/allocate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}
+
+export async function fetchAnalysis(analysisId) {
+  const res = await fetch(`${API_BASE}/api/analyses/${encodeURIComponent(analysisId)}`);
+  return handleResponse(res);
+}

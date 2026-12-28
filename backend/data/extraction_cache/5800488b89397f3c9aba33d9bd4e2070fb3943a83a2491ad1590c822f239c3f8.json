@@ -1,0 +1,31 @@
+{
+  "cache_key": "5800488b89397f3c9aba33d9bd4e2070fb3943a83a2491ad1590c822f239c3f8",
+  "model_id": "gemini-3.5-flash-lite",
+  "prompt_version": "2026.12.v2-antibias",
+  "rulebook_version": "2026.12.v1",
+  "extraction": {
+    "company_name": "Microsoft Corporation",
+    "ticker": "MSFT",
+    "market": "US",
+    "sector": "it_services",
+    "statement_basis": "consolidated",
+    "currency": "USD",
+    "period": "December 8, 2026",
+    "executive_summary_analyst": "Microsoft Corporation filed a Form 8-K detailing the voting results of its 2026 Annual Shareholders Meeting held on December 8, 2026. All 11 director nominees were re-elected, the advisory vote on executive compensation was approved with 88.53% of votes for, and the selection of Deloitte & Touche LLP as independent auditor for fiscal year 2027 was ratified. All four shareholder proposals\u2014regarding additional climate disclosures, human rights due diligence, data operations in conflict hotspots, and Board Chair/CEO separation\u2014were defeated by substantial margins.",
+    "executive_summary_simple": "Microsoft held its annual shareholder meeting on December 8, 2026. Shareholders voted to re-elect the board of directors, approve executive pay, and appoint Deloitte as the auditor. Proposals from shareholders asking for extra climate and human rights reports, as well as splitting the CEO and Chairman roles, were voted down.",
+    "metrics": [],
+    "claims": [
+      {
+        "speaker": "Brian B. DeFoe",
+        "quote": "On December 8, 2026, Microsoft Corporation (the \u201cCompany\u201d or \u201cMicrosoft\u201d) held its 2026 Annual Shareholders Meeting (the \u201cAnnual Meeting\u201d).",
+        "topic": "risk",
+        "tone": "neutral",
+        "location": "Item 5.07"
+      }
+    ],
+    "prior_promises": [],
+    "hedging_terms_detected": [],
+    "has_audio_tone_signals": false,
+    "voice_forensics": null
+  }
+}

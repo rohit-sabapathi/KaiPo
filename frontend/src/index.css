@@ -753,6 +753,43 @@ a:hover {
   animation: fadeUp 0.28s ease both;
 }
 
+/* Portfolio Allocator */
+.allocator-form-grid {
+  display: grid;
+  grid-template-columns: 180px 140px 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.allocator-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.allocator-amount {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.allocator-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+@media (max-width: 780px) {
+  .allocator-form-grid,
+  .allocator-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Clean Print / PDF Memo Export */
 @media print {
   body {

@@ -20,10 +20,20 @@ from pypdf import PdfReader
 from .config import (
     GEMINI_API_KEY,
     GEMINI_EXTRACTION_MODEL,
+    GEMINI_FALLBACK_MODELS,
     GEMINI_FLASH_MODEL,
     GEMINI_PRO_MODEL,
+    GEMINI_SEARCH_MODEL,
+    GEMINI_TTS_API_VERSION,
+    GEMINI_TTS_FALLBACK_MODEL,
     GEMINI_TTS_MODEL,
+    clear_api_key_cooldown,
+    get_ordered_api_keys,
     has_valid_api_key,
+    is_quota_or_key_error,
+    key_label,
+    mark_api_key_cooldown,
+    pick_api_key,
 )
 from .extraction_cache import (
     compute_extraction_cache_key,
@@ -59,7 +69,7 @@ from .verifier import (
     verify_metrics,
 )
 
-PROMPT_VERSION = "2026.12.v2-antibias"
+PROMPT_VERSION = "2026.12.v4-antibias"
 
 ANTI_BIAS_SYSTEM_INSTRUCTION = """
 You are KaiPo, an institutional-grade forensic financial research assistant operating under a strict
@@ -111,32 +121,54 @@ You do NOT provide financial, investment, legal, or trading advice.
 PLAYBOOK_PATH = Path(__file__).resolve().parent / "playbook.md"
 PLAYBOOK_TEXT = PLAYBOOK_PATH.read_text(encoding="utf-8") if PLAYBOOK_PATH.exists() else ""
 
-# Current non-retired Gemini 3 fallback chain (retired 2.0/2.5 models removed)
-GENERAL_MODEL_FALLBACKS = [GEMINI_FLASH_MODEL, "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+# Validated fallback chain derived strictly from config (no hardcoded bogus model names)
+GENERAL_MODEL_FALLBACKS = list(
+    dict.fromkeys(
+        m for m in ([GEMINI_FLASH_MODEL, GEMINI_EXTRACTION_MODEL] + list(GEMINI_FALLBACK_MODELS)) if m
+    )
+)
+
+
+def _format_api_error(exc: Exception, max_len: int = 240) -> str:
+    """Return actionable exception details instead of only the exception class name."""
+    msg = " ".join(str(exc).split())
+    if len(msg) > max_len:
+        msg = msg[:max_len].rstrip() + "…"
+    return f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__
 
 # In-memory store for session analyses, context caches, Analyst Views, and model cooldowns
 ANALYSES_STORE: dict[str, AnalysisResponse] = {}
 SOURCE_TEXT_STORE: dict[str, str] = {}
 CACHE_STORE: dict[str, str] = {}
+CACHE_KEY_STORE: dict[str, str] = {}
 ANALYST_VIEW_CACHE: dict[str, AnalystView] = {}
 _MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
 _MODEL_COOLDOWN_SEC_TIMEOUT = 120.0
-_MODEL_COOLDOWN_SEC_QUOTA = 300.0
+_KEY_COOLDOWN_SEC_QUOTA = 300.0
+_KEY_COOLDOWN_SEC_DAILY = 1800.0
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _get_client(timeout_ms: int = 25000) -> genai.Client:
-    if not has_valid_api_key():
+def _get_client(
+    timeout_ms: int = 25000,
+    api_version: Optional[str] = None,
+    api_key: Optional[str] = None,
+) -> genai.Client:
+    if not has_valid_api_key() and not api_key:
         raise RuntimeError(
-            "GEMINI_API_KEY is missing or still set to placeholder in .env. "
-            "Add your key from https://aistudio.google.com/apikey and restart the backend."
+            "GEMINI_API_KEY / GEMINI_API_KEYS is missing or still set to placeholder in .env. "
+            "Add your key(s) from https://aistudio.google.com/apikey and restart the backend."
         )
+    chosen_key = api_key or pick_api_key()
+    http_kwargs: dict = {"timeout": timeout_ms}
+    if api_version:
+        http_kwargs["api_version"] = api_version
     return genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=timeout_ms),
+        api_key=chosen_key,
+        http_options=types.HttpOptions(**http_kwargs),
     )
 
 
@@ -272,52 +304,85 @@ def _generate_with_fallback(
     models: list[str],
     contents,
     config: types.GenerateContentConfig,
+    timeout_ms: int = 25000,
+    api_version: Optional[str] = None,
 ) -> tuple[object, str, bool, str]:
+    """
+    Generate content with BOTH:
+      1. Automatic round-robin API key rotation & quota cooldown failover (429/RESOURCE_EXHAUSTED/auth).
+      2. Model fallback chain (cooldowns apply per-model on 504/timeout only — never when a single key hits quota).
+    """
     raw_chain = _dedupe_models(models)
     now = time.monotonic()
-    healthy = [m for m in raw_chain if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
-    # Try healthy models first; keep cooled-down models at the tail as last resort
-    chain = healthy + [m for m in raw_chain if m not in healthy]
+    healthy_models = [m for m in raw_chain if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
+    chain = healthy_models + [m for m in raw_chain if m not in healthy_models]
+
+    keys = get_ordered_api_keys()
+    if not keys:
+        keys = [GEMINI_API_KEY]
     last_exc: Optional[Exception] = None
 
     for idx, model_name in enumerate(chain):
-        for attempt in range(2 if idx == 0 else 1):
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=config,
-                )
-                _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
-                is_fallback = model_name != raw_chain[0]
-                note = (
-                    f"Fallback to {model_name} (skipped {raw_chain[0]}) → "
-                    if is_fallback
-                    else ""
-                )
-                return resp, model_name, is_fallback, note
-            except Exception as exc:
-                last_exc = exc
-                msg = str(exc).upper()
-                daily_quota = any(
-                    tok in msg for tok in ("PER DAY", "PERDAY", "FREE_TIER", "LIMIT: 20")
-                )
-                timed_out = any(
-                    tok in msg for tok in ("504", "DEADLINE_EXCEEDED", "TIMEOUT", "TIMED OUT")
-                )
-                if daily_quota:
-                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _MODEL_COOLDOWN_SEC_QUOTA
-                elif timed_out:
-                    _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _MODEL_COOLDOWN_SEC_TIMEOUT
-                transient = (not daily_quota) and (not timed_out) and any(
-                    tok in msg for tok in ("503", "UNAVAILABLE", "HIGH DEMAND", "OVERLOADED")
-                )
-                if attempt == 0 and idx == 0 and transient:
-                    time.sleep(1.0)
-                    continue
+        quota_only_for_model = False
+        for k_idx, api_key in enumerate(keys):
+            active_client = (
+                client
+                if (k_idx == 0 and len(keys) == 1)
+                else _get_client(timeout_ms=timeout_ms, api_version=api_version, api_key=api_key)
+            )
+            for attempt in range(2 if (idx == 0 and k_idx == 0) else 1):
+                try:
+                    resp = active_client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=config,
+                    )
+                    _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+                    clear_api_key_cooldown(api_key)
+                    is_fallback = model_name != raw_chain[0]
+                    notes: list[str] = []
+                    if is_fallback:
+                        notes.append(f"model fallback {model_name}")
+                    if k_idx > 0:
+                        notes.append(f"rotated to {key_label(api_key)}")
+                    note = f"({' · '.join(notes)}) → " if notes else ""
+                    return resp, model_name, is_fallback, note
+                except Exception as exc:
+                    last_exc = exc
+                    msg = str(exc).upper()
+                    daily_quota = any(
+                        tok in msg for tok in ("PER DAY", "PERDAY", "FREE_TIER", "LIMIT: 20")
+                    )
+                    is_quota = is_quota_or_key_error(exc)
+                    timed_out = any(
+                        tok in msg for tok in ("504", "DEADLINE_EXCEEDED", "TIMEOUT", "TIMED OUT")
+                    )
+                    if is_quota:
+                        mark_api_key_cooldown(
+                            api_key,
+                            _KEY_COOLDOWN_SEC_DAILY if daily_quota else _KEY_COOLDOWN_SEC_QUOTA,
+                        )
+                        quota_only_for_model = True
+                        # Immediately rotate to the next API key for the SAME preferred model
+                        break
+                    if timed_out:
+                        _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + _MODEL_COOLDOWN_SEC_TIMEOUT
+                        # Timeout is model-level; move to next fallback model
+                        quota_only_for_model = False
+                        break
+                    transient = any(
+                        tok in msg for tok in ("503", "UNAVAILABLE", "HIGH DEMAND", "OVERLOADED")
+                    )
+                    if attempt == 0 and idx == 0 and k_idx == 0 and transient:
+                        time.sleep(0.8)
+                        continue
+                    # Non-quota, non-transient error — try next model
+                    quota_only_for_model = False
+                    break
+            if not quota_only_for_model:
                 break
 
-    raise last_exc if last_exc else RuntimeError("All candidate Gemini models failed.")
+    raise last_exc if last_exc else RuntimeError("All candidate Gemini models and API keys failed.")
 
 
 def _run_structured_extraction(
@@ -396,7 +461,10 @@ STRICT EXTRACTION RULES (ZERO-MENTAL-MATH + ANTI-BIAS):
    `operating_income` actually includes those exceptional items (otherwise `false` — e.g. below-the-line note revaluations!).
 6. Anti-US-Centric Normalization: Handle Indian digit grouping (`1,45,463` = `145463`), bracketed negatives
    (`(1,250.5)` = `-1250.5`), and strictly separate `INR Cr` / `INR Lakh` from `USD M` / `USD B`.
-   Store exact printed strings in `current_raw` / `prior_raw`.
+   Store exact printed strings in `current_raw` / `prior_raw`, and COPY THE EXACT PRINTED SIGN from `source_row`:
+   - If `source_row` prints `(39,367)` in parentheses or `-39,367`, output `-39367`.
+   - If `source_row` prints `6,410.0` WITHOUT parentheses or minus sign, output POSITIVE `6410.0`.
+   - NEVER add or remove a minus sign relative to `source_row` (our Python verifier rejects sign mismatches and takes `abs(capex)` automatically!).
 7. EVERY metric MUST include `page_number` (when visible, e.g. from `[Page N]`) and the VERBATIM
    `source_row` copied directly from the filing containing both current and prior numbers.
    Our Python verifier rejects any metric whose numbers do not appear in `source_row`.
@@ -513,10 +581,11 @@ PEER_SIGNALS:
 - <signal 3>
 """
     t0 = time.perf_counter()
+    search_models = _dedupe_models([GEMINI_SEARCH_MODEL] + GENERAL_MODEL_FALLBACKS)
     try:
-        resp, used_model, is_fb, _ = _generate_with_fallback(
+        resp, used_model, is_fb, note_prefix = _generate_with_fallback(
             client,
-            models=GENERAL_MODEL_FALLBACKS,
+            models=search_models,
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.2,
@@ -592,27 +661,40 @@ PEER_SIGNALS:
                 model=used_model,
                 latency_ms=latency_ms,
                 status="fallback" if is_fb else "ok",
-                detail=f"Context only (excluded from scoring) · {len(sources)} source URL(s), {len(queries_used)} query(s).",
+                detail=(
+                    f"{note_prefix}Context only (excluded from scoring) · "
+                    f"{len(sources)} source URL(s), {len(queries_used)} query(s)."
+                ),
                 tokens_in=tin,
                 tokens_out=tout,
             ),
         )
     except Exception as exc:
         latency_ms = int((time.perf_counter() - t0) * 1000)
+        err_detail = _format_api_error(exc, max_len=280)
+        quota_hint = (
+            " (Google Search Grounding quota exhausted or disabled on this API key tier — enable billing in Google AI Studio to unlock live web grounding.)"
+            if "429" in err_detail or "RESOURCE_EXHAUSTED" in err_detail.upper()
+            else ""
+        )
         return (
             GroundingResult(
                 enabled=False,
-                summary_analyst=f"Search grounding unavailable for this call ({type(exc).__name__}).",
-                summary_simple="Could not check live web news right now; analysis continues using filing facts only.",
-                limitation_note="External web context degraded gracefully — scores remain strictly Python-verified.",
+                summary_analyst=f"Search grounding failed across {search_models}: {err_detail}{quota_hint}",
+                summary_simple=(
+                    "Live web search could not run on this API key right now"
+                    f"{' (Search Grounding quota/tier limit reached)' if quota_hint else ''}; "
+                    "analysis continues using filing facts only."
+                ),
+                limitation_note=f"External web context unavailable ({err_detail}). Scores remain strictly Python-verified.",
             ),
             PipelineStep(
                 step="3. Google Search Grounding",
                 tool="Google Search Tool (Context Only)",
-                model=GEMINI_FLASH_MODEL,
+                model=GEMINI_SEARCH_MODEL,
                 latency_ms=latency_ms,
                 status="fallback",
-                detail=f"Gracefully skipped ({type(exc).__name__}).",
+                detail=f"Failed ({err_detail}){quota_hint}",
             ),
         )
 
@@ -912,9 +994,9 @@ def _try_create_context_cache(
             ),
         )
 
-    # Use a dedicated short-timeout client so Context Cache setup can never hang the pipeline
+    # Use a dedicated short-timeout client and rotate keys on quota/429 errors
     try:
-        cache_client = _get_client(timeout_ms=CONTEXT_CACHE_TIMEOUT_MS)
+        cache_keys = get_ordered_api_keys() or [GEMINI_API_KEY]
         now = time.monotonic()
         cache_candidates = [
             m for m in _dedupe_models([GEMINI_FLASH_MODEL, GEMINI_EXTRACTION_MODEL])
@@ -922,30 +1004,41 @@ def _try_create_context_cache(
         ] or [GEMINI_EXTRACTION_MODEL]
         cache = None
         cache_model = cache_candidates[0]
+        cache_api_key = cache_keys[0]
         last_cache_exc: Optional[Exception] = None
         for cm in cache_candidates:
             cache_model = cm
-            try:
-                cache = cache_client.caches.create(
-                    model=cm,
-                    config=types.CreateCachedContentConfig(
-                        display_name=f"kaipo-{analysis_id[:8]}",
-                        system_instruction=ANTI_BIAS_SYSTEM_INSTRUCTION,
-                        contents=[full_context],
-                        ttl="1800s",
-                    ),
-                )
+            for ck in cache_keys:
+                cache_api_key = ck
+                try:
+                    cache_client = _get_client(timeout_ms=CONTEXT_CACHE_TIMEOUT_MS, api_key=ck)
+                    cache = cache_client.caches.create(
+                        model=cm,
+                        config=types.CreateCachedContentConfig(
+                            display_name=f"kaipo-{analysis_id[:8]}",
+                            system_instruction=ANTI_BIAS_SYSTEM_INSTRUCTION,
+                            contents=[full_context],
+                            ttl="1800s",
+                        ),
+                    )
+                    clear_api_key_cooldown(ck)
+                    break
+                except Exception as ce:
+                    last_cache_exc = ce
+                    if is_quota_or_key_error(ce):
+                        mark_api_key_cooldown(ck, _KEY_COOLDOWN_SEC_QUOTA)
+                        continue
+                    msg = str(ce).upper()
+                    if any(tok in msg for tok in ("504", "DEADLINE_EXCEEDED", "TIMEOUT")):
+                        _MODEL_COOLDOWN_UNTIL[cm] = time.monotonic() + _MODEL_COOLDOWN_SEC_TIMEOUT
+                    break
+            if cache is not None:
                 break
-            except Exception as ce:
-                last_cache_exc = ce
-                msg = str(ce).upper()
-                if any(tok in msg for tok in ("504", "DEADLINE_EXCEEDED", "TIMEOUT")):
-                    _MODEL_COOLDOWN_UNTIL[cm] = time.monotonic() + _MODEL_COOLDOWN_SEC_TIMEOUT
-                continue
         if cache is None:
             raise last_cache_exc if last_cache_exc else RuntimeError("Context cache unavailable.")
         cache_name = cache.name
         CACHE_STORE[analysis_id] = cache_name
+        CACHE_KEY_STORE[analysis_id] = cache_api_key
         return (
             cache_name,
             est_tokens,
@@ -1221,6 +1314,10 @@ def ask_filing(
     use_cache: bool = True,
     use_code_execution: bool = True,
     use_search: bool = False,
+    debate_turn_index: Optional[int] = None,
+    debate_speaker: Optional[str] = None,
+    debate_turn_text: Optional[str] = None,
+    debate_cited_ref: Optional[str] = None,
 ) -> AskResponse:
     client = _get_client()
     if analysis_id not in ANALYSES_STORE:
@@ -1239,13 +1336,28 @@ def ask_filing(
         tools.append(types.Tool(google_search=types.GoogleSearch()))
         tool_labels.append("Google Search Grounding")
 
+    debate_ctx_block = ""
+    if any(
+        v is not None and str(v).strip() != ""
+        for v in (debate_turn_index, debate_speaker, debate_turn_text, debate_cited_ref)
+    ):
+        turn_label = f"Turn {debate_turn_index + 1}" if debate_turn_index is not None else "Debate Turn"
+        debate_ctx_block = (
+            "\n=== INTERRUPTED DEBATE CONTEXT (USER PRESSED 'STOP & ASK') ===\n"
+            f"- Position: {turn_label}\n"
+            f"- Speaker: {debate_speaker or 'N/A'}\n"
+            f"- Cited Metric / Card ID: {debate_cited_ref or 'N/A'}\n"
+            f"- Spoken Excerpt: \"{debate_turn_text or 'N/A'}\"\n"
+            "Address this specific debate claim directly and verify it strictly against the filing & Python math.\n"
+        )
+
     prompt = f"""
 Answer the user's question about {analysis.company_name} ({analysis.ticker}, {analysis.period}).
 If the question involves any math, ratio, sensitivity, or projection, use Python Code Execution to verify it.
 Format your response clearly as:
 ANALYST: <concise institutional answer citing exact numbers/sections>
 SIMPLE: <zero-jargon plain-English explanation in 1-3 sentences>
-
+{debate_ctx_block}
 Question: {question}
 """
     config_kwargs: dict = {
@@ -1256,30 +1368,38 @@ Question: {question}
         config_kwargs["tools"] = tools
 
     cache_hit = False
+    used_model = GEMINI_FLASH_MODEL
+    is_fallback = False
     if cache_name:
         config_kwargs["cached_content"] = cache_name
         contents = prompt
         cache_hit = True
+        cache_owner_key = CACHE_KEY_STORE.get(analysis_id)
+        try:
+            owner_client = _get_client(api_key=cache_owner_key) if cache_owner_key else client
+            resp = owner_client.models.generate_content(
+                model=GEMINI_FLASH_MODEL,
+                contents=contents,
+                config=types.GenerateContentConfig(**config_kwargs),
+            )
+            t0 = time.perf_counter()
+        except Exception:
+            cache_hit = False
+            config_kwargs.pop("cached_content", None)
+            t0 = time.perf_counter()
+            resp, used_model, is_fallback, _ = _generate_with_fallback(
+                client,
+                models=GENERAL_MODEL_FALLBACKS,
+                contents=f"{context_text}\n\n{prompt}",
+                config=types.GenerateContentConfig(**config_kwargs),
+            )
     else:
         contents = f"{context_text}\n\n{prompt}"
-
-    t0 = time.perf_counter()
-    used_model = GEMINI_FLASH_MODEL
-    is_fallback = False
-    try:
+        t0 = time.perf_counter()
         resp, used_model, is_fallback, _ = _generate_with_fallback(
             client,
             models=GENERAL_MODEL_FALLBACKS,
             contents=contents,
-            config=types.GenerateContentConfig(**config_kwargs),
-        )
-    except Exception:
-        cache_hit = False
-        config_kwargs.pop("cached_content", None)
-        resp, used_model, is_fallback, _ = _generate_with_fallback(
-            client,
-            models=GENERAL_MODEL_FALLBACKS,
-            contents=f"{context_text}\n\n{prompt}",
             config=types.GenerateContentConfig(**config_kwargs),
         )
 
@@ -1355,23 +1475,34 @@ Question: {question}
     )
 
 
-def fetch_grounded_earnings_brief(ticker: str) -> str:
+def fetch_grounded_earnings_brief(query: str) -> str:
     client = _get_client()
-    clean = ticker.strip().upper()
+    clean = query.strip()
+    if not clean:
+        raise ValueError("Company name or ticker query cannot be empty.")
+
     prompt = f"""
-Gather the LATEST publicly reported quarterly earnings filing facts for stock ticker: {clean}.
+Gather the LATEST publicly reported quarterly earnings filing facts for this company name or ticker: {clean}.
+If a free-text company name is given, first resolve its official legal company name, primary stock ticker,
+and exchange/market (US NYSE/NASDAQ or India NSE/BSE) via Google Search.
 
 Return a structured text brief containing ONLY publicly verifiable facts found via Google Search:
-- Company name, ticker, exchange/market (US or IN), currency (USD or INR), and latest reported quarter/period.
-- Table of latest vs prior-year figures with basis (consolidated) and period_months.
-- Mark unavailable items as N/A — DO NOT guess or invent numbers!
-- 3–4 verbatim or closely attributed management remarks/guidance highlights.
+- Official company name, resolved ticker, exchange/market (US or IN), currency (USD or INR), and latest reported quarter/period.
+- Statement basis (consolidated) and period_months (3 = single quarter, 6/9 = YTD cumulative, 12 = full year).
+- Clean table formatted as:
+  LINE ITEM | CURRENT | PRIOR (YoY comparable) | UNIT | PERIOD_MONTHS
+  Include Revenue, Gross Profit, Operating Income, Net Income, Operating Cash Flow, CapEx,
+  Accounts Receivable, Inventory (if applicable), Deferred Revenue (if applicable), Cash & Equivalents,
+  Total Debt, Stock-Based Compensation, and Diluted EPS whenever publicly reported.
+- Mark unavailable items as N/A — DO NOT guess, estimate, or invent numbers!
+- 3–4 verbatim or closely attributed management remarks/guidance highlights (kept separate from raw numbers).
 """
     resp, _, _, _ = _generate_with_fallback(
         client,
-        models=GENERAL_MODEL_FALLBACKS,
+        models=_dedupe_models([GEMINI_SEARCH_MODEL] + GENERAL_MODEL_FALLBACKS),
         contents=prompt,
         config=types.GenerateContentConfig(
+            system_instruction=ANTI_BIAS_SYSTEM_INSTRUCTION,
             temperature=0.1,
             tools=[types.Tool(google_search=types.GoogleSearch())],
         ),
@@ -1395,11 +1526,12 @@ Return a structured text brief containing ONLY publicly verifiable facts found v
 
     sources_block = "\n".join(source_lines[:8]) if source_lines else "- No source URLs returned."
     return (
-        f"[WEB-GROUNDED EARNINGS FALLBACK — DIRECT SEC.GOV UNREACHABLE ON THIS NETWORK]\n"
-        f"TICKER: {clean}\n\n"
+        f"[WEB-GROUNDED EARNINGS BRIEF — CONTEXT SOURCE FOR EXTRACTION]\n"
+        f"QUERY: {clean}\n\n"
         f"{text}\n\n"
         f"=== VERIFIED WEB SOURCES ===\n{sources_block}\n\n"
-        f"Limitation note: Direct SEC EDGAR download failed. Figures gathered via Google Search Grounding."
+        f"Limitation note: Figures gathered via Google Search Grounding (verify against official filed 10-Q/10-K/NSE-BSE PDFs). "
+        f"Search Grounding context is never injected into Python scoring formulas."
     )
 
 
@@ -1534,6 +1666,27 @@ def _pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = 24000, channels: int 
     return buf.getvalue()
 
 
+def _normalize_wav_bytes(wav_bytes: bytes) -> bytes:
+    """Rewrite WAV to a clean standard 44-byte RIFF header + PCM frames for maximum browser compatibility."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+            ch = wf.getnchannels()
+            sw = wf.getsampwidth()
+            fr = wf.getframerate()
+            pcm = wf.readframes(wf.getnframes())
+        if not pcm:
+            return wav_bytes
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as out:
+            out.setnchannels(ch)
+            out.setsampwidth(sw)
+            out.setframerate(fr)
+            out.writeframes(pcm)
+        return buf.getvalue()
+    except Exception:
+        return wav_bytes
+
+
 def _extract_tts_audio(response) -> Optional[tuple[bytes, str]]:
     candidates = getattr(response, "candidates", None) or []
     for cand in candidates:
@@ -1545,8 +1698,8 @@ def _extract_tts_audio(response) -> Optional[tuple[bytes, str]]:
                 mime = (getattr(inline, "mime_type", None) or "audio/L16").lower()
                 if isinstance(raw, str):
                     raw = base64.b64decode(raw)
-                if "wav" in mime:
-                    return raw, "audio/wav"
+                if "wav" in mime or (len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WAVE"):
+                    return _normalize_wav_bytes(raw), "audio/wav"
                 if "mp3" in mime or "mpeg" in mime:
                     return raw, "audio/mp3"
                 return _pcm_to_wav_bytes(raw, sample_rate=24000), "audio/wav"
@@ -1575,13 +1728,126 @@ def _estimate_turn_timings(drafts: list[_DebateTurnDraft]) -> tuple[list[DebateT
     return turns, round(cursor, 2)
 
 
+def synthesize_multispeaker_tts(
+    dialogue_turns: list[tuple[str, str]],
+    *,
+    bull_voice: str = "Puck",
+    bear_voice: str = "Kore",
+) -> tuple[bytes, str, str, int]:
+    """
+    Shared multi-speaker Gemini TTS helper used by both debate audio endpoints.
+
+    - Uses api_version='v1beta' (required for TTS models & SpeechConfig in google-genai 3.x).
+    - Sends structured Part(text=..., speech_metadata=SpeechMetadata(speaker=...)) for Gemini 3.8 TTS,
+      and falls back to plain 'Speaker: text' dialogue if a fallback model rejects speech_metadata.
+    - Returns: (audio_bytes, mime_type, model_used, latency_ms).
+    """
+    tts_models = _dedupe_models([GEMINI_TTS_MODEL, GEMINI_TTS_FALLBACK_MODEL])
+    tts_keys = get_ordered_api_keys() or [GEMINI_API_KEY]
+    speech_cfg = types.SpeechConfig(
+        multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
+            speaker_voice_configs=[
+                types.SpeakerVoiceConfig(
+                    speaker="Bull",
+                    voice_config=types.VoiceConfig(
+                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=bull_voice)
+                    ),
+                ),
+                types.SpeakerVoiceConfig(
+                    speaker="Bear",
+                    voice_config=types.VoiceConfig(
+                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=bear_voice)
+                    ),
+                ),
+            ]
+        )
+    )
+    normalized_turns = [
+        ("Bull" if spk == "Bull" else "Bear", txt.strip())
+        for spk, txt in dialogue_turns
+        if (txt or "").strip()
+    ]
+    if not normalized_turns:
+        raise RuntimeError("No dialogue turns available for TTS synthesis.")
+
+    has_speech_metadata = hasattr(types, "SpeechMetadata")
+    structured_contents = (
+        [
+            types.Content(
+                role="user",
+                parts=[
+                    types.Part(
+                        text=txt,
+                        speech_metadata=types.SpeechMetadata(speaker=spk),
+                    )
+                    for spk, txt in normalized_turns
+                ],
+            )
+        ]
+        if has_speech_metadata
+        else None
+    )
+    plain_contents = (
+        "Perform this crisp, realistic financial cross-examination between Bull and Bear:\n\n"
+        + "\n".join(f"{spk}: {txt}" for spk, txt in normalized_turns)
+    )
+
+    last_exc: Optional[Exception] = None
+    t1 = time.perf_counter()
+    for model_name in tts_models:
+        attempts = (
+            [structured_contents, plain_contents]
+            if structured_contents is not None
+            else [plain_contents]
+        )
+        for api_key in tts_keys:
+            tts_client = _get_client(
+                timeout_ms=35000,
+                api_version=GEMINI_TTS_API_VERSION,
+                api_key=api_key,
+            )
+            quota_hit = False
+            for payload in attempts:
+                try:
+                    tts_resp = tts_client.models.generate_content(
+                        model=model_name,
+                        contents=payload,
+                        config=types.GenerateContentConfig(
+                            response_modalities=["AUDIO"],
+                            speech_config=speech_cfg,
+                        ),
+                    )
+                    extracted = _extract_tts_audio(tts_resp)
+                    if not extracted:
+                        raise RuntimeError(f"Model {model_name} returned no inline audio bytes.")
+                    clear_api_key_cooldown(api_key)
+                    audio_bytes, mime_type = extracted
+                    latency_ms = int((time.perf_counter() - t1) * 1000)
+                    return audio_bytes, mime_type, model_name, latency_ms
+                except Exception as exc:
+                    last_exc = exc
+                    if is_quota_or_key_error(exc):
+                        mark_api_key_cooldown(api_key, _KEY_COOLDOWN_SEC_QUOTA)
+                        quota_hit = True
+                        break
+                    msg = str(exc).lower()
+                    # Retry plain dialogue format only if the model specifically rejects speech_metadata
+                    if payload is structured_contents and "speech metadata" in msg:
+                        continue
+                    break
+            if not quota_hit:
+                break
+
+    raise last_exc if last_exc else RuntimeError("All configured Gemini TTS models and API keys failed.")
+
+
 def generate_debate_audio(analysis_data: Union[dict, AnalysisResponse]) -> DebateAudioResponse:
     """
     Two-step native Gemini multi-speaker cross-examination generator:
       Step A: Flash scripts a punchy 6-turn (~35–45 sec) cross-examination between
               Bull (Company CFO) and Bear (Forensic Short-Seller), citing verified metrics/receipt cards.
-      Step B: Synthesizes multi-speaker audio via GEMINI_TTS_MODEL (Bull -> 'Puck', Bear -> 'Kore').
-              Gracefully falls back to script-only if TTS quota or preview model is unavailable.
+      Step B: Synthesizes multi-speaker audio via shared v1beta Gemini TTS helper (Bull -> 'Puck', Bear -> 'Kore').
+              Gracefully falls back to script-only with actionable error details if TTS is unavailable.
     """
     if isinstance(analysis_data, AnalysisResponse):
         data = analysis_data.model_dump()
@@ -1673,45 +1939,14 @@ STRICT RULES:
         )
     )
 
-    # Step B: Multi-Speaker TTS Synthesis (Bull -> "Puck", Bear -> "Kore")
-    dialogue_text = (
-        "Perform this crisp, realistic financial cross-examination between Bull (Company CFO) "
-        "and Bear (Forensic Short-Seller):\n\n"
-        + "\n".join(f"{t.speaker}: {t.text}" for t in turns)
-    )
+    # Step B: Multi-Speaker TTS Synthesis via shared v1beta helper (Bull -> "Puck", Bear -> "Kore")
     t1 = time.perf_counter()
     try:
-        tts_resp = client.models.generate_content(
-            model=GEMINI_TTS_MODEL,
-            contents=dialogue_text,
-            config=types.GenerateContentConfig(
-                response_modalities=["AUDIO"],
-                speech_config=types.SpeechConfig(
-                    multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
-                        speaker_voice_configs=[
-                            types.SpeakerVoiceConfig(
-                                speaker="Bull",
-                                voice_config=types.VoiceConfig(
-                                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Puck")
-                                ),
-                            ),
-                            types.SpeakerVoiceConfig(
-                                speaker="Bear",
-                                voice_config=types.VoiceConfig(
-                                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore")
-                                ),
-                            ),
-                        ]
-                    )
-                ),
-            ),
+        audio_bytes, mime_type, tts_model_used, tts_ms = synthesize_multispeaker_tts(
+            [(t.speaker, t.text) for t in turns],
+            bull_voice="Puck",
+            bear_voice="Kore",
         )
-        tts_ms = int((time.perf_counter() - t1) * 1000)
-        extracted = _extract_tts_audio(tts_resp)
-        if not extracted:
-            raise RuntimeError("TTS model returned no inline audio data.")
-
-        audio_bytes, mime_type = extracted
         audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
         if "wav" in mime_type:
             try:
@@ -1732,8 +1967,8 @@ STRICT RULES:
         trace.append(
             PipelineStep(
                 step="Debate Audio · Synthesis",
-                tool="Gemini Multi-Speaker TTS",
-                model=GEMINI_TTS_MODEL,
+                tool=f"Gemini Multi-Speaker TTS ({GEMINI_TTS_API_VERSION})",
+                model=tts_model_used,
                 latency_ms=tts_ms,
                 status="ok",
                 detail=f"Synthesized {len(audio_bytes) // 1024} KB audio ({mime_type}, Bull: Puck, Bear: Kore).",
@@ -1747,20 +1982,21 @@ STRICT RULES:
             mime_type=mime_type,
             duration_estimate_sec=est_duration,
             tts_status="gemini_tts",
-            tts_model=GEMINI_TTS_MODEL,
-            note="Synthesized via Gemini multi-speaker TTS (Bull: Puck, Bear: Kore).",
+            tts_model=tts_model_used,
+            note=f"Synthesized via {tts_model_used} ({GEMINI_TTS_API_VERSION}, Bull: Puck, Bear: Kore).",
             pipeline_trace=trace,
         )
     except Exception as exc:
         tts_ms = int((time.perf_counter() - t1) * 1000)
+        err_detail = _format_api_error(exc, max_len=280)
         trace.append(
             PipelineStep(
                 step="Debate Audio · Synthesis",
-                tool="Gemini Multi-Speaker TTS",
+                tool=f"Gemini Multi-Speaker TTS ({GEMINI_TTS_API_VERSION})",
                 model=GEMINI_TTS_MODEL,
                 latency_ms=tts_ms,
                 status="fallback",
-                detail=f"TTS unavailable ({type(exc).__name__}); returning synchronized script cards.",
+                detail=f"TTS failed ({err_detail}); returning synchronized script cards.",
             )
         )
         return DebateAudioResponse(
@@ -1772,6 +2008,6 @@ STRICT RULES:
             duration_estimate_sec=est_duration,
             tts_status="script_only",
             tts_model=GEMINI_TTS_MODEL,
-            note=f"Gemini TTS unavailable ({type(exc).__name__}). Showing synchronized cross-examination script cards.",
+            note=f"Gemini TTS unavailable ({err_detail}). Showing synchronized cross-examination script cards.",
             pipeline_trace=trace,
         )

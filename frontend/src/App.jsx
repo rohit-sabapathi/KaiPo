@@ -5,7 +5,6 @@ import {
   FileSearch,
   Scale,
   History,
-  Globe,
   MessageSquareCode,
   AlertTriangle,
   BookmarkCheck,
@@ -29,12 +28,12 @@ import FlagCards from './components/FlagCards.jsx';
 import HedgingScorecard from './components/HedgingScorecard.jsx';
 import DebateArena from './components/DebateArena.jsx';
 import PromiseTracker from './components/PromiseTracker.jsx';
-import GroundingPanel from './components/GroundingPanel.jsx';
 import AskFiling from './components/AskFiling.jsx';
 import PipelineDrawer from './components/PipelineDrawer.jsx';
 import GuardrailsBar from './components/GuardrailsBar.jsx';
 import ChartsPanel from './components/ChartsPanel.jsx';
 import HistoryCompare from './components/HistoryCompare.jsx';
+import PortfolioAllocator from './components/PortfolioAllocator.jsx';
 import { downloadKaiPoMemo } from './utils/exportMemo.js';
 
 const HISTORY_KEY = 'kaipo_history_v1';
@@ -51,10 +50,9 @@ function loadHistory() {
 const PIPELINE_STEPS = [
   '1. Gemini Flash — Multimodal & Structured JSON Extraction',
   '2. Python Engine — Deterministic Math & Forensic Ratio Audit',
-  '3. Google Search Grounding — Live Peer & News Verification',
-  '4. Gemini Pro — Bull vs. Bear Debate & Red-Flag Synthesis',
-  '5. Context Caching — Skipped for small docs / 8s timeout cap',
-  '6. Analyst View & Trends — Validated Interpretation Pass',
+  '3. Gemini Pro — Bull vs. Bear Debate & Red-Flag Synthesis',
+  '4. Context Caching — Skipped for small docs / 8s timeout cap',
+  '5. Analyst View & Trends — Validated Interpretation Pass',
 ];
 
 function ScoreRing({ score }) {
@@ -95,7 +93,7 @@ export default function App() {
   const [health, setHealth] = useState(null);
   const [samples, setSamples] = useState([]);
   const [simpleMode, setSimpleMode] = useState(true);
-  const [enableSearch, setEnableSearch] = useState(true);
+  const [enableSearch, setEnableSearch] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [error, setError] = useState('');
@@ -106,6 +104,7 @@ export default function App() {
   const [history, setHistory] = useState(loadHistory);
   const [uploadedPdfUrl, setUploadedPdfUrl] = useState(null);
   const [tab, setTab] = useState('overview');
+  const [page, setPage] = useState('analysis');
   const [snapshotMsg, setSnapshotMsg] = useState('');
 
   const pushToHistory = (item) => {
@@ -206,10 +205,20 @@ export default function App() {
   };
 
   const handleReset = () => {
+    setPage('analysis');
     setAnalysis(null);
     setError('');
     setSnapshotMsg('');
     setTab('overview');
+  };
+
+  const handleOpenAnalysisFromAllocator = (item) => {
+    setAnalysis(item);
+    setTrace(item.pipeline_trace || []);
+    setUploadedPdfUrl(null);
+    pushToHistory(item);
+    setTab('overview');
+    setPage('analysis');
   };
 
   const verdictBadgeClass = (label) => {
@@ -231,9 +240,15 @@ export default function App() {
         historyCount={history.length}
         hasAnalysis={Boolean(analysis)}
         onReset={handleReset}
+        page={page}
+        onOpenAllocator={() => setPage('allocator')}
       />
 
       <main className="container">
+        {page === 'allocator' ? (
+          <PortfolioAllocator onOpenAnalysis={handleOpenAnalysisFromAllocator} />
+        ) : (
+        <>
         {error && (
           <div className="banner banner-error">
             <AlertTriangle size={16} />
@@ -428,12 +443,6 @@ export default function App() {
                 <History size={15} /> Promise Tracker ({analysis.promise_audit?.length || 0})
               </button>
               <button
-                className={`tab-btn ${tab === 'grounding' ? 'active' : ''}`}
-                onClick={() => setTab('grounding')}
-              >
-                <Globe size={15} /> Web Grounding
-              </button>
-              <button
                 className={`tab-btn ${tab === 'ask' ? 'active' : ''}`}
                 onClick={() => setTab('ask')}
               >
@@ -476,6 +485,7 @@ export default function App() {
                 )}
                 <MetricsGrid
                   metrics={analysis.metrics}
+                  unverifiedMetrics={analysis.unverified_metrics}
                   pythonChecks={analysis.python_checks}
                   simpleMode={simpleMode}
                 />
@@ -502,10 +512,6 @@ export default function App() {
               <PromiseTracker items={analysis.promise_audit} simpleMode={simpleMode} />
             )}
 
-            {tab === 'grounding' && (
-              <GroundingPanel grounding={analysis.grounding} simpleMode={simpleMode} />
-            )}
-
             {tab === 'ask' && (
               <AskFiling
                 analysis={analysis}
@@ -522,6 +528,8 @@ export default function App() {
             />
           </div>
         )}
+        </>
+        )}
       </main>
 
       <PipelineDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} trace={trace} />
@@ -533,6 +541,7 @@ export default function App() {
             setTrace(item.pipeline_trace || []);
             setUploadedPdfUrl(null);
             setTab('overview');
+            setPage('analysis');
           }}
           onClear={() => {
             setHistory([]);

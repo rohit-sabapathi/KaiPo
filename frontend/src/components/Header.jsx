@@ -1,4 +1,4 @@
-import { Activity, ShieldCheck, RotateCcw, GitCompare } from 'lucide-react';
+import { Activity, ShieldCheck, RotateCcw, GitCompare, PieChart } from 'lucide-react';
 
 export default function Header({
   simpleMode,
@@ -9,6 +9,8 @@ export default function Header({
   historyCount,
   hasAnalysis,
   onReset,
+  page,
+  onOpenAllocator,
 }) {
   return (
     <header className="header no-print">
@@ -38,6 +40,14 @@ export default function Header({
               Analyst Mode
             </button>
           </div>
+
+          <button
+            className={`btn btn-sm ${page === 'allocator' ? 'btn-primary' : ''}`}
+            onClick={onOpenAllocator}
+          >
+            <PieChart size={14} color={page === 'allocator' ? '#ffffff' : '#10b981'} />
+            Allocator
+          </button>
 
           <button className="btn btn-sm" onClick={onOpenHistory}>
             <GitCompare size={14} color="#a5b4fc" />

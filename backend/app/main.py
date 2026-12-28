@@ -4,10 +4,12 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from .allocator import allocate_portfolio
 from .config import (
     CORS_ORIGINS,
     GEMINI_FLASH_MODEL,
     GEMINI_PRO_MODEL,
+    get_api_key_pool,
     has_valid_api_key,
 )
 from .gemini_pipeline import (
@@ -18,11 +20,13 @@ from .gemini_pipeline import (
     generate_debate_audio,
     run_full_analysis,
 )
-from .live_data import fetch_sec_filing_text, lookup_ticker
+from .live_data import fetch_sec_filing_text, fetch_sec_xbrl_summary, lookup_ticker
 from .samples import list_samples, load_sample_content
 from .snapshots import list_snapshots, load_snapshot, save_snapshot
 from .voice_debate import generate_voice_debate
 from .schemas import (
+    AllocationRequest,
+    AllocationResponse,
     AnalysisResponse,
     AskRequest,
     AskResponse,
@@ -56,6 +60,7 @@ def health():
         "status": "ok",
         "service": "KaiPo",
         "gemini_key_configured": has_valid_api_key(),
+        "gemini_keys_configured": len(get_api_key_pool()),
         "flash_model": GEMINI_FLASH_MODEL,
         "pro_model": GEMINI_PRO_MODEL,
     }
@@ -143,15 +148,57 @@ async def analyze_sec_url(req: SecUrlAnalyzeRequest):
             try:
                 filing_text = fetch_grounded_earnings_brief(ticker_clean)
             except Exception as g_exc:
+                g_msg = str(g_exc)
+                quota_note = (
+                    " (Google Search Grounding quota/tier limit hit — enable billing in Google AI Studio for web fallback.)"
+                    if "429" in g_msg or "RESOURCE_EXHAUSTED" in g_msg.upper()
+                    else ""
+                )
                 raise HTTPException(
                     status_code=502,
                     detail=(
-                        f"SEC EDGAR unreachable ({type(sec_exc).__name__}) and Search Grounding fallback "
-                        f"also failed ({type(g_exc).__name__}: {g_exc}). Please upload the filing PDF directly."
+                        f"SEC EDGAR failed: {sec_exc} | "
+                        f"Search Grounding fallback also failed ({type(g_exc).__name__}: {g_msg}){quota_note} "
+                        f"Please retry or upload the filing PDF directly."
                     ),
                 ) from g_exc
         else:
             raise HTTPException(status_code=502, detail=str(sec_exc)) from sec_exc
+
+    # If the user selected a governance/event-only 8-K (e.g. Item 5.07 shareholder votes) lacking
+    # financial tables, transparently append official audited SEC EDGAR XBRL facts so scoring runs.
+    if ticker_clean and market_hint == "US":
+        low = filing_text.lower()
+        has_fin_table = any(
+            kw in low
+            for kw in (
+                "statements of income",
+                "statements of operations",
+                "balance sheet",
+                "cash flows",
+                "total revenue",
+                "companyfacts",
+                "revenue from operations",
+            )
+        )
+        is_event_8k = ("form 8-k" in low or "8k.htm" in req.url.lower() or "item 5.07" in low) and not has_fin_table
+        is_truncated = "[truncated to " in low
+        if is_event_8k or is_truncated:
+            try:
+                xbrl_supplement = await fetch_sec_xbrl_summary(ticker_clean)
+                reason_note = (
+                    "The selected Form 8-K appears to be an event/governance filing without full financial statements."
+                    if is_event_8k
+                    else "The downloaded SEC HTML filing was truncated for speed; supplemental XBRL facts preserve balance-sheet/cash-flow metrics."
+                )
+                filing_text = (
+                    filing_text
+                    + "\n\n=== SUPPLEMENTAL AUDITED SEC EDGAR XBRL FACTS (LATEST 10-Q/10-K) ===\n"
+                    f"Note: {reason_note} Official audited SEC XBRL facts from the latest 10-Q/10-K are appended below.\n\n"
+                    + xbrl_supplement
+                )
+            except Exception:
+                pass
 
     try:
         return run_full_analysis(
@@ -260,6 +307,10 @@ def post_ask(req: AskRequest):
             use_cache=req.use_cache,
             use_code_execution=req.use_code_execution,
             use_search=req.use_search,
+            debate_turn_index=req.debate_turn_index,
+            debate_speaker=req.debate_speaker,
+            debate_turn_text=req.debate_turn_text,
+            debate_cited_ref=req.debate_cited_ref,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -299,6 +350,18 @@ def post_save_snapshot(analysis_id: str, sample_id: Optional[str] = None):
         raise HTTPException(status_code=404, detail="Analysis not found.")
     path = save_snapshot(ANALYSES_STORE[analysis_id], sample_id=sample_id)
     return {"status": "saved", "snapshot_file": path.name, "sample_id": path.stem}
+
+
+@app.post("/api/allocate", response_model=AllocationResponse)
+async def post_allocate(req: AllocationRequest):
+    try:
+        return await allocate_portfolio(req)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Portfolio allocation failed: {type(exc).__name__}: {exc}"
+        ) from exc
 
 
 @app.post("/api/debate/audio/{analysis_id}", response_model=DebateAudioResponse)
