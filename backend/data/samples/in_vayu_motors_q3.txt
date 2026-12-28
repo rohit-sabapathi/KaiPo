@@ -1,0 +1,54 @@
+[DEMO BENCHMARK FILING — FOR HACKATHON DEMONSTRATION ONLY]
+COMPANY: Vayu Electric Mobility Ltd.
+TICKER: VAYUMOT.NS (NSE | India)
+PERIOD: Q3 FY26 (Quarter Ended December 31, 2025)
+CURRENCY: INR Crores (except per-share data)
+
+=== PAGE 1: INVESTOR UPDATE & MANAGEMENT COMMENTARY ===
+Vayu Electric Mobility Ltd. (NSE: VAYUMOT) announced unaudited financial results for Q3 FY26.
+
+MD & CEO Arjun Kulkarni (Opening Remarks):
+"Vayu delivered blockbuster topline momentum this quarter with 38% year-on-year revenue expansion driven by our new S2 Urban scooter and strong tier-2 city dealership additions. India's EV transition is unstoppable, and our vertical battery integration strategy is positioning us for industry-leading unit economics in the coming fiscal year."
+
+CFO Meera Nair (Financial Review):
+"Consolidated revenue stood at ₹1,842.0 Crore versus ₹1,334.5 Crore in Q3 FY25. We continue to invest aggressively in our Tamil Nadu gigafactory Phase 2. While EV subsidy disbursement cycles and evolving regulatory norms created a temporary working-capital overhang, Adjusted Operating Cash Flow remains healthy before cell-inventory pre-buys."
+
+=== PAGE 2: STANDALONE & CONSOLIDATED SUMMARY (INR Crores) ===
+Line Item                          | Q3 FY26 | Q3 FY25 | Unit
+-----------------------------------|---------|---------|----------
+Revenue                            | 1842.0  | 1334.5  | INR Cr
+Gross Profit                       | 408.9   | 289.6   | INR Cr
+Gross Margin (%)                   | 22.2    | 21.7    | %
+Operating Income (EBIT)            | -94.0   | -128.5  | INR Cr
+Net Income (PAT)                   | -132.4  | -149.2  | INR Cr
+Diluted EPS                        | -3.12   | -3.55   | INR/share
+Operating Cash Flow                | -68.0   | -112.0  | INR Cr
+Capital Expenditures (CapEx)       | 345.0   | 198.0   | INR Cr
+Free Cash Flow (Reported)          | -285.0  | -310.0  | INR Cr
+Inventory                          | 624.0   | 412.0   | INR Cr
+Accounts Receivable                | 486.0   | 318.0   | INR Cr
+Cash & Cash Equivalents            | 1120.0  | 1680.0  | INR Cr
+Total Debt                         | 915.0   | 640.0   | INR Cr
+Stock-Based Compensation (SBC)     | 54.0    | 41.0    | INR Cr
+
+Note 7 (Non-Ind AS Free Cash Flow Definition):
+"Management defines Adjusted Free Cash Flow of ₹(285.0) Crore by excluding ₹128.0 Crore of 'Phase-2 Gigafactory land and long-lead machinery deposits' from total capital expenditure."
+
+=== PAGE 3: CONCALL Q&A EXCERPT ===
+Analyst (Rohan Deshmukh, Kotak Institutional Desk):
+"Meera, on the Q2 FY26 concall you guided for EBIT breakeven by Q3 FY26. EBIT is still minus ₹94 Crore and debt jumped by over ₹270 Crore. What changed?"
+
+CFO Meera Nair:
+"Look, subsidy timing shifts and lithium-cell pricing volatility created transient headwinds outside our control. We remain directionally encouraged and now expect operational breakeven to be achieved around Q1 FY27, subject to regulatory visibility."
+
+Analyst (Priya Iyer, Axis Securities):
+"Receivables jumped sharply from ₹318 Cr to ₹486 Cr—is that entirely government FAME/PM-E-DRIVE subsidy delays, or are dealer financing terms loosening?"
+
+MD & CEO Arjun Kulkarni:
+"Our dealer network is thriving with enthusiastic footfalls. We are seeing disciplined demand across southern and western markets, and any receivable build is simply part of our scaling playbook in a dynamic environment."
+
+=== PRIOR QUARTER PROMISES (FROM Q2 FY26 CONCALL) ===
+1. [Q2 FY26] Reach consolidated EBIT breakeven in Q3 FY26.
+2. [Q2 FY26] Expand gross margin above 21.5% through local battery pack assembly.
+3. [Q2 FY26] Grow quarterly revenue past ₹1,750 Crore in Q3 FY26.
+4. [Q2 FY26] Fund Phase-2 CapEx without increasing gross debt above ₹750 Crore.

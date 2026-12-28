@@ -1,0 +1,54 @@
+[DEMO BENCHMARK FILING — FOR HACKATHON DEMONSTRATION ONLY]
+COMPANY: Apex Outdoor Retail Corp.
+TICKER: APEX (NASDAQ | US)
+PERIOD: Q2 FY2026 (Three Months Ended June 30, 2026)
+CURRENCY: USD Millions (except per-share data)
+
+=== PAGE 1: PRESS RELEASE HIGHLIGHTS & CEO PREPARED REMARKS ===
+Apex Outdoor Retail today reported Q2 FY2026 financial results.
+
+CEO Mark Ellison (Prepared Remarks):
+"We delivered another resilient quarter with record brand momentum and extraordinarily healthy consumer demand across our core outdoor apparel categories. Our inventory position is intentionally staged ahead of peak autumn launches, and we remain firmly confident in accelerating full-year profitability. We view recent promotional activity purely as a transient timing shift rather than a structural margin concern."
+
+CFO Diane Brooks (Prepared Remarks):
+"Revenue reached $612.0 million compared to $587.3 million in Q2 FY2025. While near-term logistics costs created a dynamic environment, our adjusted EBITDA presentation excludes $18.4 million of store-reset and clearance-reserve charges. Full-year revenue guidance is maintained at $2.58 billion to $2.64 billion, though back-half weighting will be modestly higher than initially modeled."
+
+=== PAGE 2: CONDENSED FINANCIAL STATEMENTS (USD Millions) ===
+Line Item                          | Q2 FY2026 | Q2 FY2025 | Unit
+-----------------------------------|-----------|-----------|----------
+Revenue                            | 612.0     | 587.3     | USD M
+Gross Profit                       | 228.9     | 239.6     | USD M
+Gross Margin (%)                   | 37.4      | 40.8      | %
+Operating Income (GAAP)            | 31.2      | 49.5      | USD M
+Net Income (GAAP)                  | 21.8      | 36.4      | USD M
+Diluted EPS                        | 0.44      | 0.73      | USD/share
+Operating Cash Flow                | 9.1       | 41.2      | USD M
+Capital Expenditures (CapEx)       | 22.5      | 19.8      | USD M
+Free Cash Flow (Reported)          | -4.2      | 21.4      | USD M
+Inventory                          | 398.2     | 303.0     | USD M
+Accounts Receivable                | 114.6     | 91.8      | USD M
+Cash & Cash Equivalents            | 142.0     | 198.5     | USD M
+Total Debt                         | 418.0     | 342.6     | USD M
+Stock-Based Compensation (SBC)     | 14.5      | 12.1      | USD M
+
+Footnote 4 (Free Cash Flow Note):
+"Reported Free Cash Flow of $(4.2) million excludes $9.2 million of 'strategic distribution-center modernization spend' classified under capital expenditures."
+
+=== PAGE 3: EARNINGS CALL Q&A EXCERPT ===
+Analyst (Sarah Lin, Meridian Research):
+"Mark, inventory is up sharply while gross margin fell over 300 basis points. If demand is extraordinarily healthy, why did clearance reserves jump and why is cash conversion so weak?"
+
+CEO Mark Ellison (Q&A Response):
+"Great question, Sarah. Look, we're very excited about our upcoming trail-running line and digital app engagement—downloads were fantastic. In a dynamic environment, staging product early gives us optionality, and we're optimistic about how the customer responds over the next few quarters."
+
+Analyst (David Park, Northstar Capital):
+"Last quarter in Q1 FY2026 you committed to returning inventory growth below 10% year-over-year by Q2 and maintaining gross margin above 40%. Are you walking away from those targets?"
+
+CFO Diane Brooks (Q&A Response):
+"We continue to prioritize long-term brand health and expect normalization as seasonal sell-through improves in a shifting macro backdrop. We are not providing a specific quarterly inventory threshold at this time."
+
+=== PRIOR QUARTER PROMISES (FROM Q1 FY2026 CALL) ===
+1. [Q1 FY2026] Reduce YoY inventory growth below 10% by Q2 FY2026.
+2. [Q1 FY2026] Defend gross margin above 40.0% throughout FY2026.
+3. [Q1 FY2026] Generate positive Free Cash Flow in Q2 FY2026 to fund debt reduction.
+4. [Q1 FY2026] Keep full-year revenue guidance in the $2.58B-$2.64B range.

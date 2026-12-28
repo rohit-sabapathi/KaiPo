@@ -1,0 +1,45 @@
+[DEMO BENCHMARK FILING — FOR HACKATHON DEMONSTRATION ONLY]
+COMPANY: NovaCloud Systems Inc.
+TICKER: NVCL (NYSE | US)
+PERIOD: Q4 FY2026 (Three Months Ended December 31, 2026)
+CURRENCY: USD Millions (except per-share data)
+
+=== PAGE 1: EARNINGS RELEASE & MANAGEMENT REMARKS ===
+NovaCloud Systems reported Q4 FY2026 results beating prior revenue and free cash flow guidance.
+
+CEO Elena Vance (Prepared Remarks):
+"Q4 capped a disciplined execution year. Revenue rose 22.1% year-over-year to $486.0 million while GAAP gross margin expanded 190 basis points to 76.8% thanks to inference-cost optimization. Our enterprise net dollar retention held at 118%, and we generated $148.5 million in operating cash flow—demonstrating durable, self-funded growth."
+
+CFO Thomas Reed (Prepared Remarks):
+"Every dollar of GAAP net income was more than backed by cash collected from customers. We ended the quarter with $1.24 billion in cash and reduced total debt by $50 million. One area investors rightly monitor is stock-based compensation, which was $88.5 million (18.2% of revenue) due to retained AI engineering talent; we are targeting SBC below 15% of revenue by FY2028."
+
+=== PAGE 2: CONDENSED FINANCIAL STATEMENTS (USD Millions) ===
+Line Item                          | Q4 FY2026 | Q4 FY2025 | Unit
+-----------------------------------|-----------|-----------|----------
+Revenue                            | 486.0     | 398.0     | USD M
+Gross Profit                       | 373.2     | 298.1     | USD M
+Gross Margin (%)                   | 76.8      | 74.9      | %
+Operating Income (GAAP)            | 68.4      | 41.2      | USD M
+Net Income (GAAP)                  | 74.2      | 48.0      | USD M
+Diluted EPS                        | 0.62      | 0.41      | USD/share
+Operating Cash Flow                | 148.5     | 104.2     | USD M
+Capital Expenditures (CapEx)       | 24.5      | 21.0      | USD M
+Free Cash Flow (Reported)          | 124.0     | 83.2      | USD M
+Accounts Receivable                | 194.0     | 162.5     | USD M
+Deferred Revenue                   | 542.0     | 438.0     | USD M
+Cash & Cash Equivalents            | 1240.0    | 1065.0    | USD M
+Total Debt                         | 350.0     | 400.0     | USD M
+Stock-Based Compensation (SBC)     | 88.5      | 76.4      | USD M
+
+=== PAGE 3: EARNINGS CALL Q&A EXCERPT ===
+Analyst (Maya Patel, ClearBridge Equity):
+"Non-GAAP operating margin looks terrific at 32%, but GAAP operating margin is 14%. When should shareholders expect real GAAP leverage after SBC?"
+
+CFO Thomas Reed:
+"Fair question. SBC is a real economic expense via dilution—we never ignore it. Our share buyback offset roughly 40% of FY2026 dilution, and we are explicitly guiding FY2027 SBC as a percent of revenue down by 150 to 200 basis points."
+
+=== PRIOR QUARTER PROMISES (FROM Q3 FY2026 CALL) ===
+1. [Q3 FY2026] Deliver Q4 revenue between $470M and $482M.
+2. [Q3 FY2026] Maintain GAAP gross margin above 75.0%.
+3. [Q3 FY2026] Pay down at least $40M in debt during Q4.
+4. [Q3 FY2026] Generate Free Cash Flow exceeding $110M in Q4.

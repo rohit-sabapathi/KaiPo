@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+from typing import Optional
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+
+from .config import (
+    CORS_ORIGINS,
+    GEMINI_FLASH_MODEL,
+    GEMINI_PRO_MODEL,
+    has_valid_api_key,
+)
+from .gemini_pipeline import ANALYSES_STORE, ask_filing, run_full_analysis
+from .live_data import lookup_ticker
+from .samples import list_samples, load_sample_content
+from .schemas import AnalysisResponse, AskRequest, AskResponse, LiveTickerResponse
+
+app = FastAPI(
+    title="KaiPo API",
+    description="US & India Earnings & Filing Forensics Engine powered by Google Gemini API",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS + ["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "service": "KaiPo",
+        "gemini_key_configured": has_valid_api_key(),
+        "flash_model": GEMINI_FLASH_MODEL,
+        "pro_model": GEMINI_PRO_MODEL,
+    }
+
+
+@app.get("/api/samples")
+def get_samples():
+    return {"samples": list_samples()}
+
+
+@app.get("/api/ticker/{ticker}", response_model=LiveTickerResponse)
+async def get_ticker(ticker: str):
+    return await lookup_ticker(ticker)
+
+
+@app.get("/api/analyses/{analysis_id}", response_model=AnalysisResponse)
+def get_analysis(analysis_id: str):
+    if analysis_id not in ANALYSES_STORE:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    return ANALYSES_STORE[analysis_id]
+
+
+@app.post("/api/analyze/sample/{sample_id}", response_model=AnalysisResponse)
+def analyze_sample(sample_id: str, enable_search: bool = True):
+    try:
+        meta, text_content, pdf_bytes = load_sample_content(sample_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    try:
+        return run_full_analysis(
+            text_content=text_content or "",
+            pdf_bytes=pdf_bytes,
+            market_hint=meta.market,
+            ticker_hint=meta.ticker,
+            enable_search=enable_search,
+            is_sample=True,
+            sample_id=meta.sample_id,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Analysis failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
+@app.post("/api/analyze/upload", response_model=AnalysisResponse)
+async def analyze_upload(
+    filing: UploadFile = File(...),
+    prior_filing: Optional[UploadFile] = File(default=None),
+    audio: Optional[UploadFile] = File(default=None),
+    market: Optional[str] = Form(default=""),
+    ticker: Optional[str] = Form(default=""),
+    enable_search: bool = Form(default=True),
+):
+    allowed_pdf = filing.content_type == "application/pdf" or (
+        filing.filename or ""
+    ).lower().endswith(".pdf")
+    raw_bytes = await filing.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded filing is empty.")
+
+    text_content = ""
+    pdf_bytes: Optional[bytes] = None
+    if allowed_pdf:
+        pdf_bytes = raw_bytes
+    else:
+        try:
+            text_content = raw_bytes.decode("utf-8", errors="replace")
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400, detail="Could not read uploaded file as PDF or UTF-8 text."
+            ) from exc
+
+    prior_pdf_bytes: Optional[bytes] = None
+    if prior_filing and prior_filing.filename:
+        pbytes = await prior_filing.read()
+        if pbytes:
+            if prior_filing.content_type == "application/pdf" or prior_filing.filename.lower().endswith(".pdf"):
+                prior_pdf_bytes = pbytes
+            else:
+                text_content += "\n\n=== PRIOR QUARTER FILING ===\n" + pbytes.decode(
+                    "utf-8", errors="replace"
+                )
+
+    audio_bytes: Optional[bytes] = None
+    audio_mime: Optional[str] = None
+    if audio and audio.filename:
+        abytes = await audio.read()
+        if abytes:
+            audio_bytes = abytes
+            name_l = audio.filename.lower()
+            if name_l.endswith(".mp3"):
+                audio_mime = "audio/mp3"
+            elif name_l.endswith(".wav"):
+                audio_mime = "audio/wav"
+            elif name_l.endswith(".m4a"):
+                audio_mime = "audio/mp4"
+            elif name_l.endswith(".ogg"):
+                audio_mime = "audio/ogg"
+            else:
+                audio_mime = audio.content_type or "audio/mp3"
+
+    try:
+        return run_full_analysis(
+            text_content=text_content,
+            pdf_bytes=pdf_bytes,
+            prior_pdf_bytes=prior_pdf_bytes,
+            audio_bytes=audio_bytes,
+            audio_mime=audio_mime,
+            market_hint=market.strip().upper() if market else None,
+            ticker_hint=ticker.strip().upper() if ticker else None,
+            enable_search=enable_search,
+            is_sample=False,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Analysis failed: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
+@app.post("/api/ask", response_model=AskResponse)
+def post_ask(req: AskRequest):
+    try:
+        return ask_filing(
+            analysis_id=req.analysis_id,
+            question=req.question,
+            use_cache=req.use_cache,
+            use_code_execution=req.use_code_execution,
+            use_search=req.use_search,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Q&A failed: {type(exc).__name__}: {exc}"
+        ) from exc
