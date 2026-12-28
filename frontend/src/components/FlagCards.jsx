@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Quote, Scale, ShieldCheck } from 'lucide-react';
 
 export default function FlagCards({ flags, simpleMode }) {
   const [filter, setFilter] = useState('all');
@@ -14,145 +13,94 @@ export default function FlagCards({ flags, simpleMode }) {
   const visible = filter === 'all' ? flags : flags.filter((f) => f.severity === filter);
 
   return (
-    <div style={{ marginTop: 26 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-        <h3 className="section-title" style={{ margin: 0 }}>
-          <Quote size={16} color="#a5b4fc" />
-          Claim vs. Reality Receipt Cards ({visible.length}/{flags.length})
-        </h3>
-        <div className="row" style={{ gap: 6 }}>
+    <section>
+      <div className="section-head">
+        <h2 className="section-title">Receipt Cards ({visible.length}/{flags.length})</h2>
+        <div className="row">
           {[
-            ['all', `All (${counts.all})`, 'tag-indigo'],
-            ['red', `Red (${counts.red})`, 'tag-red'],
-            ['amber', `Amber (${counts.amber})`, 'tag-amber'],
-            ['green', `Green (${counts.green})`, 'tag-green'],
-          ].map(([key, label, activeCls]) => (
+            ['all', `All (${counts.all})`],
+            ['red', `Risk (${counts.red})`],
+            ['amber', `Watch (${counts.amber})`],
+            ['green', `Good (${counts.green})`],
+          ].map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`tag ${filter === key ? activeCls : 'tag-neutral'}`}
-              style={{ cursor: 'pointer', background: filter === key ? undefined : 'transparent' }}
+              className={`badge badge-btn ${filter === key ? 'active' : ''}`}
             >
               {label}
             </button>
           ))}
         </div>
       </div>
-      <div className="flags-grid">
+
+      <div className="stack-md">
         {visible.map((f, idx) => {
-          const Icon =
-            f.severity === 'red'
-              ? AlertOctagon
+          const cardCls =
+            f.severity === 'green'
+              ? 'receipt-good'
               : f.severity === 'amber'
-                ? AlertTriangle
-                : CheckCircle2;
-          const tagClass =
-            f.severity === 'red' ? 'tag-red' : f.severity === 'amber' ? 'tag-amber' : 'tag-green';
-          const confLabel = (f.confidence || 'medium').toUpperCase();
+                ? 'receipt-warn'
+                : 'receipt-risk';
+          const badgeCls =
+            f.severity === 'green'
+              ? 'badge-good'
+              : f.severity === 'amber'
+                ? 'badge-warn'
+                : 'badge-risk';
+          const label =
+            f.severity === 'green' ? 'Good' : f.severity === 'amber' ? 'Watch' : 'Risk';
+          const conf = (f.confidence || 'medium').toUpperCase();
           const anchor = f.section_anchor || f.claim_location;
 
           return (
-            <div key={idx} className={`flag-card flag-${f.severity}`}>
-              <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-                <div className="row" style={{ gap: 8 }}>
-                  <span className={`tag ${tagClass}`}>
-                    <Icon size={12} /> {f.severity.toUpperCase()}
-                  </span>
-                  <span className="tag tag-neutral">{f.category.replace(/_/g, ' ')}</span>
-                  {f.metric_id && (
-                    <span className="tag tag-indigo mono">ref: {f.metric_id}</span>
-                  )}
+            <article key={idx} className={`receipt-card ${cardCls}`}>
+              <div className="row-between" style={{ marginBottom: 8 }}>
+                <div className="row">
+                  <span className={`badge ${badgeCls}`}>{label}</span>
+                  <span className="badge">{f.category.replace(/_/g, ' ')}</span>
+                  {f.metric_id && <span className="badge mono">{f.metric_id}</span>}
                 </div>
-                <span className="xs muted">
-                  Confidence: <strong style={{ color: '#e2e8f0' }}>{confLabel}</strong>
-                </span>
+                <span className="xs dim mono">Confidence {conf}</span>
               </div>
 
-              <div style={{ fontWeight: 700, fontSize: '1rem', marginBottom: 6 }}>{f.title}</div>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{f.title}</h3>
 
-              <div className="receipt-compare">
-                <div className="receipt-col">
-                  <div className="receipt-col-label">
-                    What Management Claimed · {anchor}
-                  </div>
-                  <div style={{ fontStyle: 'italic', color: '#e2e8f0' }}>
+              <div className="receipt-split">
+                <div className="receipt-pane">
+                  <div className="eyebrow" style={{ marginBottom: 6 }}>Claim · {anchor}</div>
+                  <div className="small" style={{ fontStyle: 'italic' }}>
                     &ldquo;{f.verbatim_quote || f.claim_quote}&rdquo;
                   </div>
                 </div>
-                <div className="receipt-col">
-                  <div className="receipt-col-label">What The Verified Math Shows</div>
-                  <div style={{ color: '#f8fafc', fontWeight: 500 }}>{f.reality_summary}</div>
+                <div className="receipt-pane">
+                  <div className="eyebrow" style={{ marginBottom: 6 }}>Verified Math</div>
+                  <div className="small" style={{ fontWeight: 600 }}>{f.reality_summary}</div>
                   {f.python_formula_used && (
                     <div className="formula-box">{f.python_formula_used}</div>
                   )}
                 </div>
               </div>
 
-              <p className="small" style={{ margin: '10px 0 10px', lineHeight: 1.55, color: '#cbd5e1' }}>
+              <p className="small secondary" style={{ margin: '12px 0 0' }}>
                 {simpleMode ? f.simple_explanation : f.analyst_explanation}
               </p>
 
               {(f.falsifier || f.accounting_nuance) && (
-                <div
-                  style={{
-                    display: 'grid',
-                    gap: 8,
-                    marginBottom: 10,
-                    gridTemplateColumns: f.falsifier && f.accounting_nuance ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr',
-                  }}
-                >
+                <div className="nuance-grid">
                   {f.falsifier && (
-                    <div
-                      className="xs"
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: 8,
-                        background: 'rgba(16, 185, 129, 0.08)',
-                        border: '1px solid rgba(16, 185, 129, 0.25)',
-                        color: '#d1fae5',
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          color: '#6ee7b7',
-                          marginBottom: 3,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 5,
-                        }}
-                      >
-                        <ShieldCheck size={12} /> What Could Prove This Wrong
+                    <div className="nuance-box nuance-good">
+                      <div className="eyebrow" style={{ marginBottom: 4 }}>
+                        Falsifier
                       </div>
                       {f.falsifier}
                     </div>
                   )}
-
                   {f.accounting_nuance && (
-                    <div
-                      className="xs"
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: 8,
-                        background: 'rgba(99, 102, 241, 0.09)',
-                        border: '1px solid rgba(99, 102, 241, 0.28)',
-                        color: '#e0e7ff',
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          color: '#a5b4fc',
-                          marginBottom: 3,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 5,
-                        }}
-                      >
-                        <Scale size={12} /> Accounting Nuance (Cash vs. Non-Cash)
+                    <div className="nuance-box nuance-accent">
+                      <div className="eyebrow eyebrow-red" style={{ marginBottom: 4 }}>
+                        Accounting Nuance
                       </div>
                       {f.accounting_nuance}
                     </div>
@@ -160,14 +108,13 @@ export default function FlagCards({ flags, simpleMode }) {
                 </div>
               )}
 
-              <div className="xs dim" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Info size={12} />
-                <span>Limitation: {f.limitation_note}</span>
+              <div className="xs dim" style={{ marginTop: 10 }}>
+                Limitation: {f.limitation_note}
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

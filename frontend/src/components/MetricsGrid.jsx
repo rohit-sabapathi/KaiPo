@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { Calculator, CheckCircle2, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
-export default function MetricsGrid({ metrics = [], unverifiedMetrics = [], pythonChecks = [], simpleMode }) {
+export default function MetricsGrid({
+  metrics = [],
+  unverifiedMetrics = [],
+  pythonChecks = [],
+  simpleMode,
+}) {
   const [openFormula, setOpenFormula] = useState(null);
   const [showUnavailable, setShowUnavailable] = useState(false);
 
@@ -13,52 +18,41 @@ export default function MetricsGrid({ metrics = [], unverifiedMetrics = [], pyth
 
   const activeChecks = pythonChecks.filter((c) => ['red', 'amber', 'green'].includes(c.severity));
   const inactiveChecks = pythonChecks.filter((c) => !['red', 'amber', 'green'].includes(c.severity));
-  const renderCheckCard = (c) => {
-    const tagClass =
-      c.severity === 'red'
-        ? 'tag-red'
+
+  const renderCheck = (c) => {
+    const tone =
+      c.severity === 'green'
+        ? { cls: 'check-good', badge: 'badge-good', label: 'Good' }
         : c.severity === 'amber'
-          ? 'tag-amber'
-          : c.severity === 'green'
-            ? 'tag-green'
-            : 'tag-neutral';
-    const borderVar =
-      c.severity === 'red'
-        ? 'var(--red)'
-        : c.severity === 'amber'
-          ? 'var(--amber)'
-          : c.severity === 'green'
-            ? 'var(--green)'
-            : 'var(--border-strong)';
+          ? { cls: 'check-warn', badge: 'badge-warn', label: 'Watch' }
+          : c.severity === 'red'
+            ? { cls: 'check-risk', badge: 'badge-risk', label: 'Risk' }
+            : { cls: '', badge: '', label: c.severity.replace('_', ' ') };
+
     return (
-      <div key={c.check_id} className="card-subtle" style={{ borderLeft: `3px solid ${borderVar}` }}>
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-          <span className={`tag ${tagClass}`}>{c.severity.replace('_', ' ').toUpperCase()}</span>
-          <span className="xs dim" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <CheckCircle2 size={12} color="#10b981" /> {c.weight > 0 ? `w=${c.weight}` : 'Python'}
-          </span>
+      <div key={c.check_id} className={`check-card ${tone.cls}`}>
+        <div className="row-between" style={{ marginBottom: 6 }}>
+          <span className={`badge ${tone.badge}`}>{tone.label}</span>
+          {c.weight > 0 && <span className="xs dim mono">w={c.weight}</span>}
         </div>
-        <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{c.title}</div>
-        <div className="mono xs" style={{ color: '#e2e8f0', margin: '4px 0' }}>
-          {c.metric_summary}
-        </div>
-        <p className="xs muted" style={{ margin: '4px 0 8px', lineHeight: 1.5 }}>
+        <div className="small" style={{ fontWeight: 700 }}>{c.title}</div>
+        <div className="mono xs secondary" style={{ margin: '4px 0' }}>{c.metric_summary}</div>
+        <p className="xs muted" style={{ margin: '4px 0 6px' }}>
           {simpleMode ? c.simple_note : c.analyst_note}
         </p>
-        <div className="formula-box">{c.formula}</div>
+        {c.formula && c.formula !== 'N/A' && <div className="formula-box">{c.formula}</div>}
       </div>
     );
   };
 
   return (
-    <div>
-      {pythonChecks?.length > 0 && (
-        <div style={{ marginBottom: 22 }}>
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-            <h3 className="section-title" style={{ margin: 0 }}>
-              <Calculator size={16} color="#22d3ee" />
-              Python Forensic Math Checks ({activeChecks.length} Scored · {inactiveChecks.length} N/A or Missing)
-            </h3>
+    <div className="stack-lg">
+      {pythonChecks.length > 0 && (
+        <section>
+          <div className="section-head">
+            <h2 className="section-title">
+              Forensic Checks ({activeChecks.length} scored)
+            </h2>
             {inactiveChecks.length > 0 && (
               <button
                 type="button"
@@ -66,116 +60,98 @@ export default function MetricsGrid({ metrics = [], unverifiedMetrics = [], pyth
                 onClick={() => setShowUnavailable((v) => !v)}
               >
                 {showUnavailable ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                {showUnavailable
-                  ? 'Hide N/A & Missing'
-                  : `Show ${inactiveChecks.length} N/A / Missing`}
+                {showUnavailable ? 'Hide' : 'Show'} N/A ({inactiveChecks.length})
               </button>
             )}
           </div>
 
           {activeChecks.length > 0 ? (
-            <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))' }}>
-              {activeChecks.map(renderCheckCard)}
-            </div>
+            <div className="checks-grid">{activeChecks.map(renderCheck)}</div>
           ) : (
-            <div className="banner banner-warn" style={{ marginBottom: 10 }}>
-              No quantitative checks could run on this filing (usually a non-financial 8-K or missing statements).
+            <div className="banner banner-warn">
+              No quantitative checks could run on this filing.
             </div>
           )}
 
           {(showUnavailable || activeChecks.length === 0) && inactiveChecks.length > 0 && (
-            <div
-              className="metrics-grid"
-              style={{
-                gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-                marginTop: 12,
-                opacity: 0.88,
-              }}
-            >
-              {inactiveChecks.map(renderCheckCard)}
+            <div className="checks-grid" style={{ marginTop: 12 }}>
+              {inactiveChecks.map(renderCheck)}
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      <h3 className="section-title">
-        <CheckCircle2 size={16} color="#10b981" />
-        Extracted &amp; Verified Financial Metrics ({metrics.length})
-      </h3>
-      <div className="metrics-grid">
-        {metrics.map((m) => {
-          const isOpen = openFormula === m.key;
-          const deltaColor =
-            m.signal === 'positive'
-              ? '#6ee7b7'
-              : m.signal === 'negative'
-                ? '#fca5a5'
-                : m.signal === 'warning'
-                  ? '#fcd34d'
-                  : '#cbd5e1';
+      <section>
+        <div className="section-head">
+          <h2 className="section-title">Verified Metrics ({metrics.length})</h2>
+        </div>
 
-          return (
-            <div key={`${m.key}-${m.period_months}`} className="metric-card">
-              <div className="metric-label">
-                <span>
-                  {m.label}{' '}
-                  {m.period_months && m.period_months !== 3 && (
-                    <span className="xs dim mono">({m.period_months}M)</span>
-                  )}
-                </span>
-                {m.signal === 'positive' && <TrendingUp size={13} color="#10b981" />}
-                {m.signal === 'negative' && <TrendingDown size={13} color="#ef4444" />}
-                {m.signal === 'warning' && <AlertTriangle size={13} color="#f59e0b" />}
-              </div>
-              <div className="metric-val">
-                {fmtVal(m.current_value, m.unit)}{' '}
-                {m.unit !== '%' && <span className="xs muted" style={{ fontWeight: 500 }}>{m.unit}</span>}
-              </div>
-              <div className="row xs" style={{ justifyContent: 'space-between' }}>
-                <span className="dim">Prior: {fmtVal(m.prior_value, m.unit)}</span>
-                {m.delta_pct !== null && m.delta_pct !== undefined && (
-                  <span className="mono" style={{ color: deltaColor, fontWeight: 600 }}>
-                    {m.delta_pct > 0 ? '+' : ''}
-                    {m.delta_pct.toFixed(1)}
-                    {m.unit === '%' || m.key.endsWith('_pct') ? ' pp' : '%'}
+        <div className="metrics-grid">
+          {metrics.map((m) => {
+            const isOpen = openFormula === `${m.key}-${m.period_months}`;
+            const badgeCls =
+              m.signal === 'positive'
+                ? 'badge-good'
+                : m.signal === 'negative'
+                  ? 'badge-risk'
+                  : m.signal === 'warning'
+                    ? 'badge-warn'
+                    : '';
+
+            return (
+              <div key={`${m.key}-${m.period_months}`} className="metric-card">
+                <div className="row-between">
+                  <span className="xs muted" style={{ fontWeight: 600 }}>
+                    {m.label}
+                    {m.period_months && m.period_months !== 3 ? ` (${m.period_months}M)` : ''}
                   </span>
-                )}
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-ghost"
-                style={{ justifyContent: 'space-between', padding: '4px 6px', marginTop: 4 }}
-                onClick={() => setOpenFormula(isOpen ? null : m.key)}
-              >
-                <span className="xs" style={{ color: '#a5b4fc' }}>
-                  {isOpen ? 'Hide Formula' : 'Python Formula'}
-                </span>
-                <span className="xs dim">{m.source_section}</span>
-              </button>
-              {isOpen && <div className="formula-box">{m.formula}</div>}
-            </div>
-          );
-        })}
-      </div>
+                  {m.delta_pct !== null && m.delta_pct !== undefined && (
+                    <span className={`badge mono ${badgeCls}`}>
+                      {m.delta_pct > 0 ? '+' : ''}
+                      {m.delta_pct.toFixed(1)}
+                      {m.unit === '%' || m.key.endsWith('_pct') ? ' pp' : '%'}
+                    </span>
+                  )}
+                </div>
 
-      {unverifiedMetrics?.length > 0 && (
-        <div className="card-subtle" style={{ marginTop: 16, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
-          <div className="row" style={{ marginBottom: 8 }}>
-            <span className="tag tag-amber">
-              <AlertTriangle size={12} /> Excluded From Scoring ({unverifiedMetrics.length})
-            </span>
-            <span className="xs dim">Failed verbatim source-row or basis check (anti-hallucination guard).</span>
-          </div>
-          <div style={{ display: 'grid', gap: 6 }}>
-            {unverifiedMetrics.map((m, idx) => (
-              <div key={`${m.key}-${idx}`} className="xs muted">
-                <strong className="mono" style={{ color: '#fde68a' }}>{m.key}</strong>: {m.verification_note}
-                {m.source_row ? <span className="dim"> · row: &ldquo;{m.source_row.slice(0, 90)}&rdquo;</span> : null}
+                <div className="metric-value">
+                  {fmtVal(m.current_value, m.unit)}{' '}
+                  {m.unit !== '%' && <span className="xs dim mono">{m.unit}</span>}
+                </div>
+
+                <div className="row-between">
+                  <span className="xs dim tabular">Prior {fmtVal(m.prior_value, m.unit)}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    style={{ padding: '2px 6px' }}
+                    onClick={() => setOpenFormula(isOpen ? null : `${m.key}-${m.period_months}`)}
+                  >
+                    {isOpen ? 'Hide' : 'Formula'}
+                  </button>
+                </div>
+
+                {isOpen && <div className="formula-box">{m.formula}</div>}
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      )}
+
+        {unverifiedMetrics.length > 0 && (
+          <div className="surface-inset" style={{ marginTop: 14 }}>
+            <div className="eyebrow" style={{ marginBottom: 6 }}>
+              Excluded ({unverifiedMetrics.length}) — failed source verification
+            </div>
+            <div className="stack-sm">
+              {unverifiedMetrics.map((m, idx) => (
+                <div key={`${m.key}-${idx}`} className="xs secondary">
+                  <strong className="mono">{m.key}</strong>: {m.verification_note}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

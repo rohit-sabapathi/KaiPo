@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
-  Loader2,
-  FileSearch,
-  Scale,
-  History,
-  MessageSquareCode,
   AlertTriangle,
   BookmarkCheck,
-  BarChart3,
+  CheckCircle2,
   Download,
-  Printer,
   FileText,
+  Loader2,
+  Printer,
 } from 'lucide-react';
 import {
   analyzeSample,
@@ -34,7 +29,6 @@ import GuardrailsBar from './components/GuardrailsBar.jsx';
 import ChartsPanel from './components/ChartsPanel.jsx';
 import HistoryCompare from './components/HistoryCompare.jsx';
 import PortfolioAllocator from './components/PortfolioAllocator.jsx';
-import TabRail from './components/ui/TabRail.jsx';
 import { downloadKaiPoMemo } from './utils/exportMemo.js';
 
 const HISTORY_KEY = 'kaipo_history_v1';
@@ -49,52 +43,33 @@ function loadHistory() {
 }
 
 const PIPELINE_STEPS = [
-  '1. Gemini Flash — Multimodal & Structured JSON Extraction',
-  '2. Python Engine — Deterministic Math & Forensic Ratio Audit',
-  '3. Gemini Pro — Bull vs. Bear Debate & Red-Flag Synthesis',
-  '4. Context Caching — Skipped for small docs / 8s timeout cap',
-  '5. Analyst View & Trends — Validated Interpretation Pass',
+  'Structured extraction',
+  'Deterministic math verification',
+  'Debate and receipt synthesis',
+  'Context cache setup',
+  'Analyst view validation',
 ];
 
-function ScoreRing({ score }) {
-  const r = 52;
-  const circ = 2 * Math.PI * r;
-  const hasScore = score !== null && score !== undefined;
-  const offset = hasScore ? circ - (Math.max(0, Math.min(100, score)) / 100) * circ : circ;
-  const color = !hasScore ? '#64748b' : score >= 75 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444';
+function scoreToneClass(score) {
+  if (score === null || score === undefined) return 'score-na';
+  if (score >= 75) return 'score-good';
+  if (score >= 50) return 'score-warn';
+  return 'score-risk';
+}
 
-  return (
-    <div className="score-ring">
-      <svg width="126" height="126" style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx="63" cy="63" r={r} fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="10" />
-        <circle
-          cx="63"
-          cy="63"
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-        />
-      </svg>
-      <div className="score-ring-text">
-        <div className="score-num" style={{ color, fontSize: hasScore ? '2rem' : '1.15rem' }}>
-          {hasScore ? score : 'N/A'}
-        </div>
-        <div className="score-sub">Health</div>
-      </div>
-    </div>
-  );
+function verdictBadgeClass(label) {
+  if (!label) return '';
+  const l = label.toLowerCase();
+  if (l.includes('clean') || l.includes('backed')) return 'badge-good';
+  if (l.includes('mixed')) return 'badge-warn';
+  return 'badge-risk';
 }
 
 export default function App() {
   const [health, setHealth] = useState(null);
   const [samples, setSamples] = useState([]);
   const [simpleMode, setSimpleMode] = useState(true);
-  const [enableSearch, setEnableSearch] = useState(false);
+  const [enableSearch] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [error, setError] = useState('');
@@ -124,7 +99,7 @@ export default function App() {
     fetchHealth().then(setHealth).catch(() => {});
     fetchSamples()
       .then((d) => setSamples(d.samples || []))
-      .catch(() => setError('Could not connect to backend at http://127.0.0.1:8000. Start FastAPI first.'));
+      .catch(() => setError('Backend unreachable at http://127.0.0.1:8000.'));
   }, []);
 
   useEffect(() => {
@@ -196,12 +171,12 @@ export default function App() {
 
   const handleSaveSnapshot = async () => {
     if (!analysis) return;
-    setSnapshotMsg('Saving...');
+    setSnapshotMsg('Saving');
     try {
-      const res = await saveSnapshot(analysis.analysis_id, analysis.sample_id);
-      setSnapshotMsg(`Saved: ${res.snapshot_file}`);
-    } catch (e) {
-      setSnapshotMsg(`Failed: ${e.message}`);
+      await saveSnapshot(analysis.analysis_id, analysis.sample_id);
+      setSnapshotMsg('Saved');
+    } catch {
+      setSnapshotMsg('Failed');
     }
   };
 
@@ -222,13 +197,13 @@ export default function App() {
     setPage('analysis');
   };
 
-  const verdictBadgeClass = (label) => {
-    if (!label) return 'tag-neutral';
-    const l = label.toLowerCase();
-    if (l.includes('clean')) return 'tag-green';
-    if (l.includes('mixed')) return 'tag-amber';
-    return 'tag-red';
-  };
+  const tabs = [
+    ['overview', 'Math & Receipts'],
+    ['charts', 'Charts'],
+    ['debate', 'Debate'],
+    ['promises', `Promises (${analysis?.promise_audit?.length || 0})`],
+    ['ask', 'Ask'],
+  ];
 
   return (
     <>
@@ -249,270 +224,228 @@ export default function App() {
         {page === 'allocator' ? (
           <PortfolioAllocator onOpenAnalysis={handleOpenAnalysisFromAllocator} />
         ) : (
-        <>
-        {error && (
-          <div className="banner banner-error">
-            <AlertTriangle size={16} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {loading && (
-          <div className="card loader-box">
-            <Loader2 size={34} color="#6366f1" className="spin" />
-            <h2 style={{ margin: '14px 0 6px' }}>Running KaiPo Multi-Tool Pipeline...</h2>
-            <p className="small muted" style={{ margin: 0 }}>
-              Chaining Gemini Flash, deterministic Python verification, Search Grounding, and Pro synthesis.
-            </p>
-            <div className="step-list">
-              {PIPELINE_STEPS.map((label, idx) => (
-                <div
-                  key={label}
-                  className={`step-item ${idx < loadingStep ? 'done' : idx === loadingStep ? 'active' : ''}`}
-                >
-                  {idx < loadingStep ? (
-                    <CheckCircle2 size={16} color="#10b981" />
-                  ) : idx === loadingStep ? (
-                    <Loader2 size={16} color="#a5b4fc" className="spin" />
-                  ) : (
-                    <span style={{ width: 16, textAlign: 'center' }}>·</span>
-                  )}
-                  <span>{label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!loading && !analysis && (
-          <InputStage
-            samples={samples}
-            enableSearch={enableSearch}
-            setEnableSearch={setEnableSearch}
-            onRunSample={handleRunSample}
-            onRunUpload={handleRunUpload}
-            onRunSecUrl={handleRunSecUrl}
-            health={health}
-          />
-        )}
-
-        {!loading && analysis && (
-          <div>
-            <section className="card verdict-hero">
-              <ScoreRing score={analysis.kaipo_score} />
-              <div>
-                <div className="row" style={{ marginBottom: 8 }}>
-                  <span className={`market-badge ${analysis.market === 'IN' ? 'market-in' : 'market-us'}`}>
-                    {analysis.market === 'IN' ? '🇮🇳 INDIA' : '🇺🇸 US'} · {analysis.currency}
-                  </span>
-                  <span className={`tag ${verdictBadgeClass(analysis.verdict_label)}`}>
-                    {analysis.verdict_label}
-                  </span>
-                  <span className="tag tag-neutral mono">
-                    {analysis.ticker} · {analysis.period}
-                  </span>
-                  {analysis.is_sample && <span className="tag tag-indigo">Demo Benchmark</span>}
-                  {analysis.is_fallback_snapshot && (
-                    <span className="tag tag-amber">Offline Fallback Snapshot</span>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-sm no-print"
-                    onClick={handleSaveSnapshot}
-                    title="Save this verified analysis as an offline fallback snapshot"
-                  >
-                    <BookmarkCheck size={13} color="#10b981" />
-                    {snapshotMsg || 'Save Snapshot'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm no-print"
-                    onClick={() => downloadKaiPoMemo(analysis, simpleMode)}
-                    title="Export complete KaiPo forensic memo as Markdown"
-                  >
-                    <Download size={13} color="#a5b4fc" />
-                    Memo (.md)
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm no-print"
-                    onClick={() => window.print()}
-                    title="Print or Save as PDF"
-                  >
-                    <Printer size={13} color="#22d3ee" />
-                    PDF
-                  </button>
-                  {uploadedPdfUrl && (
-                    <a
-                      href={uploadedPdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-sm no-print"
-                    >
-                      <FileText size={13} color="#f59e0b" />
-                      Open PDF
-                    </a>
-                  )}
-                </div>
-
-                <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem', letterSpacing: '-0.02em' }}>
-                  {analysis.company_name}
-                </h2>
-                <div className="row" style={{ marginBottom: 10, gap: 10 }}>
-                  <span className="tag tag-indigo mono">
-                    Health: {analysis.health_score !== null && analysis.health_score !== undefined
-                      ? `${analysis.health_score}/100`
-                      : analysis.health_detail?.status_label || 'Not enough data'}
-                    {analysis.health_detail?.coverage_text ? ` · ${analysis.health_detail.coverage_text}` : ''}
-                  </span>
-                  <span className={`tag mono ${
-                    analysis.honesty_score === null || analysis.honesty_score === undefined
-                      ? 'tag-neutral'
-                      : analysis.honesty_score >= 75
-                        ? 'tag-green'
-                        : analysis.honesty_score >= 50
-                          ? 'tag-amber'
-                          : 'tag-red'
-                  }`}>
-                    Honesty: {analysis.honesty_score !== null && analysis.honesty_score !== undefined
-                      ? `${analysis.honesty_score}/100 (${analysis.honesty_detail?.testable_count || 0} tested)`
-                      : 'Not enough data'}
-                  </span>
-                  {analysis.statement_basis && (
-                    <span className="tag tag-neutral mono">{analysis.statement_basis}</span>
-                  )}
-                  {analysis.rulebook_version && (
-                    <span className="tag tag-neutral mono">rulebook {analysis.rulebook_version}</span>
-                  )}
-                  {analysis.extraction_used_fallback && (
-                    <span className="tag tag-amber">Fallback extraction ({analysis.extraction_model}) — not cached</span>
-                  )}
-                </div>
-                {analysis.sector_supported === false && (
-                  <div className="banner banner-warn" style={{ marginBottom: 10 }}>
-                    <strong>Sector not supported yet:</strong> Banks &amp; NBFCs require specialized financial-institution metrics.
-                  </div>
-                )}
-                {analysis.rulebook_disclaimer && (
-                  <div className="xs dim" style={{ marginBottom: 8 }}>
-                    {analysis.rulebook_disclaimer}
-                  </div>
-                )}
-                <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 8, fontSize: '1rem' }}>
-                  {simpleMode ? analysis.headline_simple : analysis.headline_analyst}
-                </div>
-                <p className="small muted" style={{ margin: '0 0 10px', lineHeight: 1.6 }}>
-                  {simpleMode ? analysis.executive_summary_simple : analysis.executive_summary_analyst}
-                </p>
-
-                {analysis.hedging_terms_detected?.length > 0 && (
-                  <div className="row">
-                    <span className="xs dim">Hedging / Buzzwords Detected:</span>
-                    {analysis.hedging_terms_detected.slice(0, 6).map((term) => (
-                      <span key={term} className="tag tag-amber">
-                        &ldquo;{term}&rdquo;
-                      </span>
-                    ))}
-                  </div>
-                )}
+          <div className="stack-lg">
+            {error && (
+              <div className="banner banner-risk">
+                <AlertTriangle size={16} />
+                <span>{error}</span>
               </div>
-            </section>
+            )}
 
-            <TabRail
-              activeTab={tab}
-              onChange={setTab}
-              tabs={[
-                { id: 'overview', label: 'Receipt Cards & Math', Icon: FileSearch },
-                { id: 'charts', label: 'Charts', Icon: BarChart3 },
-                { id: 'debate', label: 'Bull vs. Bear Debate', Icon: Scale },
-                {
-                  id: 'promises',
-                  label: `Promise Tracker (${analysis.promise_audit?.length || 0})`,
-                  Icon: History,
-                },
-                { id: 'ask', label: 'Ask the Filing', Icon: MessageSquareCode },
-              ]}
-            />
+            {loading && (
+              <section className="surface loader-box">
+                <Loader2 size={28} className="spin" />
+                <h2 style={{ margin: '12px 0 4px', fontSize: '1.125rem' }}>Analyzing filing</h2>
+                <p className="xs muted" style={{ margin: 0 }}>
+                  Running extraction, Python checks, and synthesis.
+                </p>
+                <div className="step-list">
+                  {PIPELINE_STEPS.map((label, idx) => (
+                    <div
+                      key={label}
+                      className={`step-item ${idx < loadingStep ? 'done' : idx === loadingStep ? 'active' : ''}`}
+                    >
+                      {idx < loadingStep ? (
+                        <CheckCircle2 size={15} />
+                      ) : idx === loadingStep ? (
+                        <Loader2 size={15} className="spin" />
+                      ) : (
+                        <span className="mono xs">{idx + 1}</span>
+                      )}
+                      <span>{label}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
-            {tab === 'overview' && (
-              <>
-                {analysis.analyst_view?.enabled && analysis.analyst_view?.observations?.length > 0 && (
-                  <div className="card" style={{ marginBottom: 18, borderColor: 'rgba(99, 102, 241, 0.35)' }}>
-                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-                      <strong className="small" style={{ color: '#c7d2fe' }}>
-                        Analyst View ({analysis.analyst_view.observations.length})
-                      </strong>
-                      <span className="tag tag-neutral xs">
-                        {analysis.analyst_view.label}
+            {!loading && !analysis && (
+              <InputStage
+                samples={samples}
+                enableSearch={enableSearch}
+                onRunSample={handleRunSample}
+                onRunUpload={handleRunUpload}
+                onRunSecUrl={handleRunSecUrl}
+                health={health}
+              />
+            )}
+
+            {!loading && analysis && (
+              <div className="stack-lg">
+                {/* Score & Verdict Hero */}
+                <section className="surface verdict-card">
+                  <div>
+                    <div className="row">
+                      <span className="badge mono">
+                        {analysis.market} · {analysis.currency}
                       </span>
+                      <span className={`badge ${verdictBadgeClass(analysis.verdict_label)}`}>
+                        {analysis.verdict_label}
+                      </span>
+                      <span className="badge mono">{analysis.ticker}</span>
+                      <span className="badge">{analysis.period}</span>
+                      <span className="badge">{analysis.statement_basis}</span>
+                      {analysis.is_fallback_snapshot && (
+                        <span className="badge badge-warn">Snapshot</span>
+                      )}
                     </div>
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {analysis.analyst_view.observations.map((obs, idx) => (
-                        <div key={idx} className="card-subtle">
-                          <div className="row xs" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-                            <strong style={{ color: '#f1f5f9' }}>{obs.headline}</strong>
-                            <span className="tag tag-indigo">{obs.reading}</span>
-                          </div>
-                          <p className="xs muted" style={{ margin: '0 0 4px', lineHeight: 1.5 }}>{obs.explanation}</p>
-                          <div className="xs dim">
-                            Metrics: <span className="mono">{obs.metric_keys.join(', ')}</span> · Periods: <span className="mono">{obs.periods.join(', ')}</span> · Confirm: {obs.what_would_confirm}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {analysis.analyst_view.rejected_count > 0 && (
-                      <div className="xs dim" style={{ marginTop: 8 }}>
-                        Anti-hallucination validator rejected {analysis.analyst_view.rejected_count} unverified observation(s).
+
+                    <h1 className="company-heading">{analysis.company_name}</h1>
+                    <p className="small secondary" style={{ margin: '0 0 8px', fontWeight: 600 }}>
+                      {simpleMode ? analysis.headline_simple : analysis.headline_analyst}
+                    </p>
+                    <p className="small muted" style={{ margin: '0 0 14px', maxWidth: '64ch' }}>
+                      {simpleMode
+                        ? analysis.executive_summary_simple
+                        : analysis.executive_summary_analyst}
+                    </p>
+
+                    {analysis.sector_supported === false && (
+                      <div className="banner banner-warn" style={{ marginBottom: 12 }}>
+                        Banks and NBFCs use specialized accounting and are not scored.
                       </div>
                     )}
+
+                    <div className="row no-print">
+                      <button type="button" className="btn btn-sm" onClick={handleSaveSnapshot}>
+                        <BookmarkCheck size={13} />
+                        {snapshotMsg || 'Snapshot'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => downloadKaiPoMemo(analysis, simpleMode)}
+                      >
+                        <Download size={13} />
+                        Memo
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={() => window.print()}>
+                        <Printer size={13} />
+                        Print
+                      </button>
+                      {uploadedPdfUrl && (
+                        <a href={uploadedPdfUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+                          <FileText size={13} />
+                          Source PDF
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Primary Numeric Anchor: Health + Honesty */}
+                  <div className="score-pair">
+                    <div className={`score-tile ${analysis.health_score !== null && analysis.health_score !== undefined && analysis.health_score < 50 ? 'score-tile-red' : ''}`}>
+                      <div className="eyebrow">Health Score</div>
+                      <div className="score-figure">
+                        {analysis.health_score ?? 'N/A'}
+                      </div>
+                      <div className="xs mono" style={{ opacity: 0.82 }}>
+                        {analysis.health_detail?.coverage_text || 'Not enough data'}
+                      </div>
+                    </div>
+
+                    <div className={`score-tile ${analysis.honesty_score !== null && analysis.honesty_score !== undefined && analysis.honesty_score < 50 ? 'score-tile-red' : ''}`}>
+                      <div className="eyebrow">Honesty Score</div>
+                      <div className="score-figure">
+                        {analysis.honesty_score ?? 'N/A'}
+                      </div>
+                      <div className="xs mono" style={{ opacity: 0.82 }}>
+                        {analysis.honesty_detail?.testable_count
+                          ? `${analysis.honesty_detail.testable_count} claims tested`
+                          : 'No testable claims'}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Tab Navigation */}
+                <nav className="tab-rail no-print" aria-label="Analysis views">
+                  {tabs.map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`tab-btn ${tab === id ? 'active' : ''}`}
+                      onClick={() => setTab(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+
+                {tab === 'overview' && (
+                  <div className="stack-lg">
+                    {analysis.analyst_view?.enabled &&
+                      analysis.analyst_view?.observations?.length > 0 && (
+                        <section className="surface">
+                          <div className="section-head">
+                            <h3 className="section-title">Analyst View</h3>
+                            <span className="xs dim">Interpretation only</span>
+                          </div>
+                          <div className="stack-sm">
+                            {analysis.analyst_view.observations.map((obs, idx) => (
+                              <div key={idx} className="surface-tight">
+                                <div className="row-between" style={{ marginBottom: 4 }}>
+                                  <strong className="small">{obs.headline}</strong>
+                                  <span className="badge">{obs.reading}</span>
+                                </div>
+                                <p className="xs muted" style={{ margin: '0 0 4px' }}>
+                                  {obs.explanation}
+                                </p>
+                                <div className="xs dim mono">
+                                  {obs.metric_keys.join(', ')} · {obs.periods.join(', ')}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      )}
+
+                    <MetricsGrid
+                      metrics={analysis.metrics}
+                      unverifiedMetrics={analysis.unverified_metrics}
+                      pythonChecks={analysis.python_checks}
+                      simpleMode={simpleMode}
+                    />
+                    <FlagCards flags={analysis.flags} simpleMode={simpleMode} />
+                    <HedgingScorecard scorecard={analysis.hedging_scorecard} simpleMode={simpleMode} />
                   </div>
                 )}
-                <MetricsGrid
-                  metrics={analysis.metrics}
-                  unverifiedMetrics={analysis.unverified_metrics}
-                  pythonChecks={analysis.python_checks}
-                  simpleMode={simpleMode}
+
+                {tab === 'charts' && (
+                  <ChartsPanel metrics={analysis.metrics} currency={analysis.currency} />
+                )}
+
+                {tab === 'debate' && (
+                  <DebateArena
+                    analysisId={analysis.analysis_id}
+                    debate={analysis.debate}
+                    voiceForensics={analysis.voice_forensics}
+                    simpleMode={simpleMode}
+                    onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
+                  />
+                )}
+
+                {tab === 'promises' && (
+                  <PromiseTracker items={analysis.promise_audit} simpleMode={simpleMode} />
+                )}
+
+                {tab === 'ask' && (
+                  <AskFiling
+                    analysis={analysis}
+                    simpleMode={simpleMode}
+                    onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
+                  />
+                )}
+
+                <GuardrailsBar
+                  limitations={analysis.data_limitations}
+                  disclaimer={analysis.disclaimer}
+                  generatedAt={analysis.generated_at}
+                  isSample={analysis.is_sample}
                 />
-                <FlagCards flags={analysis.flags} simpleMode={simpleMode} />
-                <HedgingScorecard scorecard={analysis.hedging_scorecard} simpleMode={simpleMode} />
-              </>
+              </div>
             )}
-
-            {tab === 'charts' && (
-              <ChartsPanel metrics={analysis.metrics} currency={analysis.currency} />
-            )}
-
-            {tab === 'debate' && (
-              <DebateArena
-                analysisId={analysis.analysis_id}
-                debate={analysis.debate}
-                voiceForensics={analysis.voice_forensics}
-                simpleMode={simpleMode}
-                onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
-              />
-            )}
-
-            {tab === 'promises' && (
-              <PromiseTracker items={analysis.promise_audit} simpleMode={simpleMode} />
-            )}
-
-            {tab === 'ask' && (
-              <AskFiling
-                analysis={analysis}
-                simpleMode={simpleMode}
-                onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
-              />
-            )}
-
-            <GuardrailsBar
-              limitations={analysis.data_limitations}
-              disclaimer={analysis.disclaimer}
-              generatedAt={analysis.generated_at}
-              isSample={analysis.is_sample}
-            />
           </div>
-        )}
-        </>
         )}
       </main>
 

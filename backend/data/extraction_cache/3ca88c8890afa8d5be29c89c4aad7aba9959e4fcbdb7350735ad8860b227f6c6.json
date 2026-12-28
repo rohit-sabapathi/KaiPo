@@ -1,0 +1,167 @@
+{
+  "cache_key": "3ca88c8890afa8d5be29c89c4aad7aba9959e4fcbdb7350735ad8860b227f6c6",
+  "model_id": "gemini-3.5-flash-lite",
+  "prompt_version": "2026.12.v4-antibias",
+  "rulebook_version": "2026.12.v1",
+  "extraction": {
+    "company_name": "Tata Consultancy Services Limited",
+    "ticker": "TCS.NS",
+    "market": "IN",
+    "sector": "it_services",
+    "statement_basis": "consolidated",
+    "currency": "INR Cr",
+    "period": "Q2 FY27 (Three months ended September 30, 2026)",
+    "executive_summary_analyst": "Tata Consultancy Services Limited reported consolidated revenue from operations of \u20b973,188 crore for Q2 FY27, representing a year-on-year increase compared to \u20b965,799 crore in Q2 FY25. Profit before exceptional items and tax stood at \u20b918,638 crore. Operating cash flows for the six-month period ended September 30, 2026, were \u20b925,801 crore. The Board of Directors declared an interim dividend of \u20b912.00 per equity share.",
+    "executive_summary_simple": "TCS delivered stable top-line growth with consolidated revenue reaching \u20b973,188 crore in the September 2026 quarter. Profitability remained steady, and the company announced a regular interim dividend of \u20b912 per share while continuing strategic investments.",
+    "metrics": [
+      {
+        "key": "revenue",
+        "label": "Revenue from operations",
+        "current_value": 73188.0,
+        "prior_value": 65799.0,
+        "current_raw": "73,188",
+        "prior_raw": "65,799",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 3,
+        "period_label": "Three months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Financial Results",
+        "page_number": 1,
+        "source_row": "Revenue from operations 73,188 72,275 65,799 1,45,463 1,29,236 2,67,021",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "operating_income",
+        "label": "Operating income",
+        "current_value": 17301.0,
+        "prior_value": 15201.0,
+        "current_raw": "17,301",
+        "prior_raw": "15,201",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 3,
+        "period_label": "Three months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Segment Information",
+        "page_number": 2,
+        "source_row": "Operating income 17,301 16,376 15,201 33,677 30,520 61,085",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "net_income",
+        "label": "PROFIT FOR THE PERIOD",
+        "current_value": 13934.0,
+        "prior_value": 12131.0,
+        "current_raw": "13,934",
+        "prior_raw": "12,131",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 3,
+        "period_label": "Three months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Financial Results",
+        "page_number": 1,
+        "source_row": "PROFIT FOR THE PERIOD 13,934 13,420 12,131 27,354 24,950 49,454",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "net_income",
+        "label": "Profit for the period (6M YTD)",
+        "current_value": 27354.0,
+        "prior_value": 24950.0,
+        "current_raw": "27,354",
+        "prior_raw": "24,950",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 6,
+        "period_label": "Six months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Cash Flows",
+        "page_number": 5,
+        "source_row": "Profit for the period 27,354 24,950 49,454",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "operating_cash_flow",
+        "label": "Net cash flows generated from operating activities",
+        "current_value": 25801.0,
+        "prior_value": 24944.0,
+        "current_raw": "25,801",
+        "prior_raw": "24,944",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 6,
+        "period_label": "Six months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Cash Flows",
+        "page_number": 5,
+        "source_row": "Net cash flows generated from operating activities 25,801 24,944 52,094",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "cash_and_equivalents",
+        "label": "Cash and cash equivalents at the end of the period",
+        "current_value": 5106.0,
+        "prior_value": 6358.0,
+        "current_raw": "5,106",
+        "prior_raw": "6,358",
+        "unit": "INR Cr",
+        "basis": "consolidated",
+        "period_months": 6,
+        "period_label": "Six months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Cash Flows",
+        "page_number": 6,
+        "source_row": "Cash and cash equivalents at the end of the period 5,106 6,358 6,417",
+        "included_in_operating_income": null
+      },
+      {
+        "key": "eps",
+        "label": "Earnings per equity share:- Basic and diluted",
+        "current_value": 38.37,
+        "prior_value": 33.37,
+        "current_raw": "38.37",
+        "prior_raw": "33.37",
+        "unit": "INR/share",
+        "basis": "consolidated",
+        "period_months": 3,
+        "period_label": "Three months ended September 30, 2026",
+        "source_section": "Audited Consolidated Interim Statement of Financial Results",
+        "page_number": 1,
+        "source_row": "Earnings per equity share:- Basic and diluted (`) 38.37 36.90 33.37 75.27 68.64 136.01",
+        "included_in_operating_income": null
+      }
+    ],
+    "claims": [
+      {
+        "speaker": "K Krithivasan",
+        "quote": "Audited Consolidated Interim Statement of Financial Results for the three months and six-months ended September 30, 2026 have been prepared in accordance with the Indian Accounting Standard (referred to as \"Ind AS\") 34 - Interim Financial Reporting prescribed under Section 133 of the Companies Act, 2013.",
+        "topic": "risk",
+        "tone": "neutral",
+        "location": "Page 4, Note 1"
+      },
+      {
+        "speaker": "K Krithivasan",
+        "quote": "During the quarter, Tata Consultancy Services Netherlands B.V., a wholly owned subsidiary of the Company signed a definitive agreement to acquire 100% stake in MHP Management- und IT-Beratung GmbH along with its subsidiaries (\u201cMHP\u201d), a leading automotive and industrial consulting firm with expertise in business consulting, digital transformation, AI, software-defined mobility, SAP and manufacturing digitalization, for a cash consideration based on an enterprise value of EUR 320 million (equivalent to \u20b93,484 crore) subject to regulatory approvals and other conditions.",
+        "topic": "ai_growth",
+        "tone": "bullish",
+        "location": "Page 4, Note 4"
+      },
+      {
+        "speaker": "K Krithivasan",
+        "quote": "The Board of Directors at its meeting held on October 8, 2026, has declared an interim dividend of `12.00 per equity share.",
+        "topic": "cash_flow",
+        "tone": "bullish",
+        "location": "Page 4, Note 5"
+      }
+    ],
+    "prior_promises": [
+      {
+        "promise": "Declaration of interim dividend of \u20b912.00 per equity share",
+        "source_quarter": "Q1 FY27",
+        "metric_key": "eps",
+        "target_description": "Interim dividend on equity shares"
+      }
+    ],
+    "hedging_terms_detected": [
+      "subject to regulatory approvals and other conditions"
+    ],
+    "has_audio_tone_signals": false,
+    "voice_forensics": null
+  }
+}

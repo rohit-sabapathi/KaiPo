@@ -1,34 +1,32 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Scale,
-  TrendingUp,
-  TrendingDown,
-  ShieldAlert,
-  Volume2,
-  Square,
-  Loader2,
-  Play,
-  Mic,
-  Link2,
-  ShieldCheck,
-  MessageSquarePlus,
-  Send,
-  RotateCcw,
-  ExternalLink,
-  Code2,
-  X,
   Download,
+  ExternalLink,
+  Loader2,
+  MessageSquarePlus,
+  Play,
+  RotateCcw,
+  Send,
+  Square,
+  Volume2,
+  X,
 } from 'lucide-react';
 import { askFiling, fetchDebateAudio } from '../api.js';
 
-const EVASION_TAG = {
-  DIRECT_ANSWER: 'tag-green',
-  METRIC_PIVOT: 'tag-amber',
-  NON_ANSWER: 'tag-red',
-  VOCAL_HESITATION: 'tag-amber',
+const EVASION_BADGE = {
+  DIRECT_ANSWER: 'badge-good',
+  METRIC_PIVOT: 'badge-warn',
+  NON_ANSWER: 'badge-risk',
+  VOCAL_HESITATION: 'badge-warn',
 };
 
-export default function DebateArena({ analysisId, debate, voiceForensics, simpleMode, onTraceAppend }) {
+export default function DebateArena({
+  analysisId,
+  debate,
+  voiceForensics,
+  simpleMode,
+  onTraceAppend,
+}) {
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceData, setVoiceData] = useState(null);
   const [voiceErr, setVoiceErr] = useState('');
@@ -37,7 +35,6 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
   const [nativePlaying, setNativePlaying] = useState(false);
   const [pausedAtSec, setPausedAtSec] = useState(0);
 
-  // "Stop & Ask a Question" inline state (persists across Resume/Replay)
   const [askOpen, setAskOpen] = useState(false);
   const [capturedTurn, setCapturedTurn] = useState(null);
   const [questionText, setQuestionText] = useState('');
@@ -50,7 +47,6 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
   const resumeTurnIdxRef = useRef(0);
   const questionInputRef = useRef(null);
 
-  // Convert large base64 WAV strings into a proper Blob URL for reliable audio playback in Chrome/Edge
   const audioBlobUrl = useMemo(() => {
     if (!voiceData?.audio_base64) return '';
     try {
@@ -99,11 +95,8 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
   const isPlaying = browserPlaying || nativePlaying;
 
   const stopPlayback = ({ preservePosition = false } = {}) => {
-    // Invalidate any in-flight SpeechSynthesis callbacks so stale onend/onerror cannot mutate state
     speechTokenRef.current += 1;
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (audioRef.current) {
       if (preservePosition) {
         setPausedAtSec(audioRef.current.currentTime || 0);
@@ -181,9 +174,7 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
             : 0;
     const turnObj = explicitTurn || turns[targetIdx] || null;
 
-    if (isPlaying) {
-      stopPlayback({ preservePosition: true });
-    }
+    if (isPlaying) stopPlayback({ preservePosition: true });
     if (turnObj) {
       resumeTurnIdxRef.current = Math.max(0, targetIdx);
       setActiveTurnIdx(targetIdx);
@@ -196,13 +187,15 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
 
   const handleResumeDebate = () => {
     if (!voiceData?.turns?.length) return;
-    if (voiceData.audio_base64 && audioRef.current) {
+    if (audioBlobUrl && audioRef.current) {
       speechTokenRef.current += 1;
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       setBrowserPlaying(false);
       if (pausedAtSec > 0 && pausedAtSec < (audioRef.current.duration || Infinity)) {
         audioRef.current.currentTime = pausedAtSec;
       }
+      audioRef.current.muted = false;
+      audioRef.current.volume = 1.0;
       audioRef.current.play().catch(() => {
         playWithBrowserVoices(voiceData.turns, resumeTurnIdxRef.current);
       });
@@ -215,11 +208,13 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
     if (!voiceData?.turns?.length) return;
     setPausedAtSec(0);
     resumeTurnIdxRef.current = 0;
-    if (voiceData.audio_base64 && audioRef.current) {
+    if (audioBlobUrl && audioRef.current) {
       speechTokenRef.current += 1;
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       setBrowserPlaying(false);
       audioRef.current.currentTime = 0;
+      audioRef.current.muted = false;
+      audioRef.current.volume = 1.0;
       audioRef.current.play().catch(() => {
         playWithBrowserVoices(voiceData.turns, 0);
       });
@@ -261,9 +256,7 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
         ...prev,
       ]);
       setQuestionText('');
-      if (res.pipeline_trace?.length && onTraceAppend) {
-        onTraceAppend(res.pipeline_trace);
-      }
+      if (res.pipeline_trace?.length && onTraceAppend) onTraceAppend(res.pipeline_trace);
     } catch (err) {
       setAskErr(err.message);
     } finally {
@@ -279,18 +272,14 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
     try {
       const res = await fetchDebateAudio(analysisId);
       setVoiceData(res);
-      if (res.pipeline_trace?.length && onTraceAppend) {
-        onTraceAppend(res.pipeline_trace);
-      }
+      if (res.pipeline_trace?.length && onTraceAppend) onTraceAppend(res.pipeline_trace);
       if (res.audio_base64) {
         setTimeout(() => {
           if (audioRef.current) {
             audioRef.current.muted = false;
             audioRef.current.volume = 1.0;
             audioRef.current.currentTime = 0;
-            audioRef.current.play().catch(() => {
-              // If autoplay is blocked by browser policy, user can press Play or Browser Voice
-            });
+            audioRef.current.play().catch(() => {});
           }
         }, 120);
       } else if (res.turns?.length) {
@@ -332,152 +321,127 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
   const canResume = Boolean(
     voiceData?.turns?.length &&
       !isPlaying &&
-      (pausedAtSec > 0.2 || (resumeTurnIdxRef.current > 0 && resumeTurnIdxRef.current < voiceData.turns.length))
+      (pausedAtSec > 0.2 ||
+        (resumeTurnIdxRef.current > 0 && resumeTurnIdxRef.current < voiceData.turns.length))
   );
 
   return (
-    <div>
+    <div className="stack-lg">
       {hasVoiceForensics && (
-        <div className="card" style={{ marginBottom: 18, borderColor: 'rgba(34, 211, 238, 0.35)' }}>
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-            <h3 className="section-title" style={{ margin: 0 }}>
-              <Mic size={16} color="#22d3ee" />
-              Acoustic &amp; Q&amp;A Evasion Timeline
-            </h3>
-            <span className="tag tag-green">
-              <ShieldCheck size={12} /> Accent-Neutral Intra-Speaker Baseline
-            </span>
+        <section className="surface stack-md">
+          <div className="row-between">
+            <h2 className="section-title">Audio Forensics</h2>
+            <span className="badge badge-good">Accent-Neutral Intra-Speaker Baseline</span>
           </div>
 
           {voiceForensics.summary_note && (
-            <p className="small muted" style={{ margin: '0 0 10px', lineHeight: 1.55 }}>
-              {voiceForensics.summary_note}
-            </p>
+            <p className="small muted" style={{ margin: 0 }}>{voiceForensics.summary_note}</p>
           )}
 
           {voiceForensics.speaker_baselines?.length > 0 && (
-            <div className="row" style={{ marginBottom: 10, gap: 6 }}>
-              <span className="xs dim">Opening Baselines:</span>
+            <div className="row">
               {voiceForensics.speaker_baselines.map((b, idx) => (
-                <span key={idx} className="tag tag-neutral xs">{b}</span>
+                <span key={idx} className="badge">{b}</span>
               ))}
             </div>
           )}
 
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div className="stack-sm">
             {(voiceForensics.shifts || []).map((s, idx) => (
-              <div key={idx} className="card-subtle">
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-                  <div className="row" style={{ gap: 8 }}>
-                    <span className="tag tag-indigo mono">{s.timestamp}</span>
+              <div key={idx} className="surface-tight">
+                <div className="row-between" style={{ marginBottom: 6 }}>
+                  <div className="row">
+                    <span className="badge mono">{s.timestamp}</span>
                     <strong className="small">{s.speaker_role}</strong>
-                    <span className={`tag ${EVASION_TAG[s.evasion_type] || 'tag-neutral'}`}>
+                    <span className={`badge ${EVASION_BADGE[s.evasion_type] || ''}`}>
                       {s.evasion_type.replace(/_/g, ' ')}
                     </span>
                   </div>
                   {s.contradicting_metric_id && (
-                    <span className="tag tag-red mono">vs {s.contradicting_metric_id}</span>
+                    <span className="badge badge-risk mono">vs {s.contradicting_metric_id}</span>
                   )}
                 </div>
-                <div className="xs" style={{ color: '#c7d2fe', marginBottom: 4 }}>
-                  <strong>Challenged:</strong> {s.metric_challenged}
-                </div>
-                <div className="small" style={{ color: '#e2e8f0', fontStyle: 'italic', marginBottom: 5 }}>
-                  &ldquo;{s.verbatim_excerpt}&rdquo;
-                </div>
-                <div className="xs muted">
-                  <strong>Intra-Speaker Shift:</strong> {s.baseline_vs_qa_shift}
-                </div>
+                <div className="xs secondary">Challenged: {s.metric_challenged}</div>
+                <div className="quote-box">&ldquo;{s.verbatim_excerpt}&rdquo;</div>
+                <div className="xs muted" style={{ marginTop: 6 }}>{s.baseline_vs_qa_shift}</div>
               </div>
             ))}
           </div>
 
-          <div className="xs dim" style={{ marginTop: 10 }}>
-            {voiceForensics.limitation_note}
-          </div>
-        </div>
+          <div className="xs dim">{voiceForensics.limitation_note}</div>
+        </section>
       )}
 
-      <div className="card" style={{ marginBottom: 18 }}>
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-          <h3 className="section-title" style={{ margin: 0 }}>
-            <Scale size={16} color="#a5b4fc" />
-            Grounded Bull vs. Bear Arbiter Verdict
-          </h3>
+      {/* Arbiter Verdict + Audio Cross-Examination */}
+      <section className="surface stack-md">
+        <div className="row-between">
+          <h2 className="section-title">Bull vs. Bear Verdict</h2>
           <div className="row mono xs">
-            <span style={{ color: '#6ee7b7' }}>BULL {debate.bull_score ?? 'N/A'}/100</span>
-            <span className="dim">vs</span>
-            <span style={{ color: '#fca5a5' }}>BEAR {debate.bear_score ?? 'N/A'}/100</span>
+            <span className="score-good">Bull {debate.bull_score ?? 'N/A'}</span>
+            <span className="dim">/</span>
+            <span className="score-risk">Bear {debate.bear_score ?? 'N/A'}</span>
           </div>
         </div>
 
-        <div className="debate-bar-wrap">
-          <div className="debate-bar">
-            <div style={{ width: `${bullPct}%`, background: 'linear-gradient(90deg, #059669, #10b981)' }} />
-            <div style={{ width: `${bearPct}%`, background: 'linear-gradient(90deg, #ef4444, #b91c1c)' }} />
-          </div>
+        <div className="ratio-bar">
+          <div style={{ width: `${bullPct}%`, background: 'var(--ink)' }} />
+          <div style={{ width: `${bearPct}%`, background: 'var(--red)' }} />
         </div>
 
-        <p className="small" style={{ margin: 0, lineHeight: 1.6, color: '#e2e8f0' }}>
+        <p className="small secondary" style={{ margin: 0, maxWidth: '72ch' }}>
           {simpleMode ? debate.verdict_simple : debate.verdict_analyst}
         </p>
 
-        <div className="row" style={{ marginTop: 14, justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <div className="row-between">
+          <div className="row">
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={handlePlayCrossExam}
               disabled={voiceLoading || !analysisId}
             >
-              {voiceLoading ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
-              {voiceData ? 'Regenerate Cross-Exam Audio' : 'Play Cross-Examination Audio'}
+              {voiceLoading ? <Loader2 size={13} className="spin" /> : <Play size={13} />}
+              {voiceData ? 'Regenerate Audio' : 'Play Debate Audio'}
             </button>
 
             {isPlaying && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                style={{
-                  borderColor: 'rgba(34, 211, 238, 0.65)',
-                  background: 'rgba(34, 211, 238, 0.14)',
-                  color: '#67e8f9',
-                }}
-                onClick={() => handleStopAndAsk(null)}
-              >
-                <MessageSquarePlus size={14} /> Stop &amp; Ask a Question
-              </button>
-            )}
-
-            {isPlaying && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => stopPlayback({ preservePosition: false })}
-              >
-                <Square size={13} color="#ef4444" /> Stop
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-accent btn-sm"
+                  onClick={() => handleStopAndAsk(null)}
+                >
+                  <MessageSquarePlus size={13} /> Stop &amp; Ask
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => stopPlayback({ preservePosition: false })}
+                >
+                  <Square size={12} /> Stop
+                </button>
+              </>
             )}
 
             {canResume && (
               <button type="button" className="btn btn-sm" onClick={handleResumeDebate}>
-                <Play size={13} color="#10b981" /> Resume Debate
+                <Play size={12} /> Resume
               </button>
             )}
 
             {voiceData?.turns?.length > 0 && !isPlaying && (
               <button type="button" className="btn btn-sm" onClick={handleReplayDebate}>
-                <RotateCcw size={13} color="#a5b4fc" /> Replay Debate
+                <RotateCcw size={12} /> Replay
               </button>
             )}
           </div>
 
           {voiceData && (
-            <div className="row" style={{ gap: 8 }}>
-              <span className={`tag ${voiceData.tts_status === 'gemini_tts' ? 'tag-green' : 'tag-indigo'}`}>
+            <div className="row">
+              <span className={`badge ${voiceData.tts_status === 'gemini_tts' ? 'badge-good' : ''}`}>
                 {voiceData.tts_status === 'gemini_tts'
-                  ? `Gemini Multi-Speaker TTS · ~${Math.round(voiceData.duration_estimate_sec || 0)}s`
-                  : `Synchronized Script · ~${Math.round(voiceData.duration_estimate_sec || 0)}s`}
+                  ? `TTS · ${Math.round(voiceData.duration_estimate_sec || 0)}s`
+                  : `Script · ${Math.round(voiceData.duration_estimate_sec || 0)}s`}
               </span>
               {!isPlaying && (
                 <button
@@ -485,149 +449,101 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
                   className="btn btn-sm"
                   onClick={() => playWithBrowserVoices(voiceData.turns, 0)}
                 >
-                  <Volume2 size={14} color="#22d3ee" /> Browser Voice Readout
+                  <Volume2 size={13} /> Browser Voice
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {voiceErr && (
-          <div className="banner banner-error" style={{ marginTop: 12, marginBottom: 0 }}>
-            {voiceErr}
-          </div>
-        )}
+        {voiceErr && <div className="banner banner-risk">{voiceErr}</div>}
 
         {askOpen && (
-          <div
-            className="card-subtle"
-            style={{
-              marginTop: 14,
-              borderColor: 'rgba(34, 211, 238, 0.45)',
-              background: 'rgba(15, 23, 42, 0.85)',
-            }}
-          >
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong className="small" style={{ color: '#67e8f9', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <MessageSquarePlus size={14} /> Ask a Question About This Debate Moment
-              </strong>
+          <div className="surface-inset stack-sm">
+            <div className="row-between">
+              <span className="eyebrow">Ask about this moment</span>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                style={{ padding: '2px 6px' }}
                 onClick={() => setAskOpen(false)}
-                title="Close question composer"
+                aria-label="Close question input"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             </div>
 
             {capturedTurn && (
-              <div
-                className="xs"
-                style={{
-                  padding: '7px 10px',
-                  borderRadius: 6,
-                  marginBottom: 10,
-                  background: 'rgba(7, 11, 20, 0.7)',
-                  borderLeft: `3px solid ${capturedTurn.speaker === 'Bull' ? 'var(--green)' : 'var(--red)'}`,
-                  color: '#cbd5e1',
-                }}
-              >
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 2 }}>
-                  <strong style={{ color: capturedTurn.speaker === 'Bull' ? '#6ee7b7' : '#fca5a5' }}>
+              <div className={`debate-turn ${capturedTurn.speaker === 'Bull' ? 'bull' : 'bear'}`}>
+                <div className="row-between" style={{ marginBottom: 2 }}>
+                  <strong className="xs">
                     {capturedTurn.role_label || capturedTurn.speaker} (Turn {(capturedTurn.turn_index ?? 0) + 1})
                   </strong>
                   {capturedTurn.cited_metric_or_card_id && (
-                    <span className="tag tag-neutral mono" style={{ fontSize: '0.68rem' }}>
-                      {capturedTurn.cited_metric_or_card_id}
-                    </span>
+                    <span className="badge mono">{capturedTurn.cited_metric_or_card_id}</span>
                   )}
                 </div>
-                <em>&ldquo;{capturedTurn.text}&rdquo;</em>
+                <div className="xs muted" style={{ fontStyle: 'italic' }}>
+                  &ldquo;{capturedTurn.text}&rdquo;
+                </div>
               </div>
             )}
 
-            <form onSubmit={handleSubmitDebateQuestion} className="row" style={{ flexWrap: 'nowrap', gap: 8 }}>
+            <form onSubmit={handleSubmitDebateQuestion} className="lookup-bar">
               <input
                 ref={questionInputRef}
                 className="input"
-                placeholder="e.g. Is this charge cash or non-cash? Verify the exact number..."
+                placeholder="Ask a follow-up question..."
                 value={questionText}
                 onChange={(e) => setQuestionText(e.target.value)}
                 disabled={askLoading}
               />
               <button
                 type="submit"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary"
                 disabled={askLoading || !questionText.trim()}
               >
-                {askLoading ? <Loader2 size={14} className="spin" /> : <Send size={14} />}
+                {askLoading ? <Loader2 size={13} className="spin" /> : <Send size={13} />}
                 Ask
               </button>
             </form>
 
-            {askErr && (
-              <div className="banner banner-error" style={{ marginTop: 10, marginBottom: 0 }}>
-                {askErr}
-              </div>
-            )}
+            {askErr && <div className="banner banner-risk">{askErr}</div>}
           </div>
         )}
 
         {debateQaList.length > 0 && (
-          <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="xs dim" style={{ fontWeight: 700 }}>
-                MID-DEBATE Q&amp;A ({debateQaList.length})
-              </span>
+          <div className="stack-sm">
+            <div className="row-between">
+              <span className="eyebrow">Mid-Debate Q&amp;A ({debateQaList.length})</span>
               {canResume && (
                 <button type="button" className="btn btn-sm" onClick={handleResumeDebate}>
-                  <Play size={12} color="#10b981" /> Resume Debate
+                  <Play size={12} /> Resume
                 </button>
               )}
             </div>
             {debateQaList.map((entry) => (
-              <div
-                key={entry.id}
-                className="card-subtle"
-                style={{ borderColor: 'rgba(99, 102, 241, 0.35)' }}
-              >
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}>
-                  <strong className="small" style={{ color: '#e2e8f0' }}>Q: {entry.question}</strong>
-                  <div className="row" style={{ gap: 5 }}>
+              <div key={entry.id} className="surface-tight stack-sm">
+                <div className="row-between">
+                  <strong className="small">Q: {entry.question}</strong>
+                  <div className="row">
                     {entry.turnContext && (
-                      <span className="tag tag-neutral mono" style={{ fontSize: '0.68rem' }}>
-                        Turn {(entry.turnContext.turn_index ?? 0) + 1} · {entry.turnContext.speaker}
+                      <span className="badge mono">
+                        T{(entry.turnContext.turn_index ?? 0) + 1} · {entry.turnContext.speaker}
                       </span>
                     )}
-                    <span className="tag tag-indigo mono" style={{ fontSize: '0.68rem' }}>
-                      {entry.answer.model} · {entry.answer.latency_ms}ms
-                    </span>
+                    <span className="badge mono">{entry.answer.latency_ms} ms</span>
                   </div>
                 </div>
-                <p className="small" style={{ margin: '0 0 8px', lineHeight: 1.55, color: '#cbd5e1' }}>
+                <p className="small secondary" style={{ margin: 0 }}>
                   {simpleMode ? entry.answer.answer_simple : entry.answer.answer_analyst}
                 </p>
                 {entry.answer.python_output && (
-                  <div className="formula-box" style={{ marginBottom: 8 }}>
-                    <div className="xs" style={{ color: '#a5b4fc', marginBottom: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <Code2 size={12} /> Python Output
-                    </div>
-                    <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{entry.answer.python_output}</pre>
-                  </div>
+                  <pre className="code-block">{entry.answer.python_output}</pre>
                 )}
                 {entry.answer.sources?.length > 0 && (
-                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <div className="row">
                     {entry.answer.sources.map((src, sIdx) => (
-                      <a
-                        key={sIdx}
-                        href={src.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tag tag-neutral xs"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
+                      <a key={sIdx} href={src.url} target="_blank" rel="noreferrer" className="badge">
                         {src.title} <ExternalLink size={10} />
                       </a>
                     ))}
@@ -639,19 +555,20 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
         )}
 
         {voiceData && (
-          <div className="card-subtle" style={{ marginTop: 14, borderColor: 'rgba(99, 102, 241, 0.35)' }}>
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
-              <strong className="small" style={{ color: '#c7d2fe' }}>{voiceData.title}</strong>
+          <div className="surface-inset stack-sm">
+            <div className="row-between">
+              <strong className="small">{voiceData.title}</strong>
               <span className="xs dim">{voiceData.note}</span>
             </div>
 
             {audioBlobUrl && (
-              <div style={{ marginBottom: 12 }}>
+              <div className="stack-sm">
                 <audio
                   key={audioBlobUrl}
                   ref={audioRef}
                   controls
                   preload="auto"
+                  className="audio-el"
                   onPlay={() => {
                     speechTokenRef.current += 1;
                     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -673,144 +590,113 @@ export default function DebateArena({ analysisId, debate, voiceForensics, simple
                     setActiveTurnIdx(-1);
                     resumeTurnIdxRef.current = 0;
                   }}
-                  style={{ width: '100%' }}
                   src={audioBlobUrl}
                 />
-                <div className="row xs dim" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-                  <span>
-                    Decoded via Blob audio (24 kHz mono WAV). If silent, check browser tab mute or try Browser Voice Readout.
-                  </span>
+                <div className="row-between">
+                  <span className="xs dim">24 kHz mono WAV</span>
                   <a
                     href={audioBlobUrl}
                     download={`kaipo-debate-${analysisId?.slice(0, 8) || 'audio'}.wav`}
-                    className="btn btn-sm btn-ghost"
-                    style={{ padding: '2px 8px', fontSize: '0.7rem' }}
+                    className="btn btn-sm"
                   >
-                    <Download size={11} /> Download WAV
+                    <Download size={12} /> Download WAV
                   </a>
                 </div>
               </div>
             )}
 
-            <div style={{ display: 'grid', gap: 8 }}>
+            <div className="stack-sm">
               {(voiceData.turns || []).map((turn, i) => {
                 const isBull = turn.speaker === 'Bull';
                 const active = activeTurnIdx === i;
                 return (
                   <div
                     key={i}
-                    style={{
-                      padding: '9px 12px',
-                      borderRadius: 8,
-                      border: active ? '1px solid var(--cyan)' : '1px solid var(--border)',
-                      borderLeft: `3px solid ${isBull ? 'var(--green)' : 'var(--red)'}`,
-                      background: active ? 'rgba(34, 211, 238, 0.12)' : 'rgba(7, 11, 20, 0.55)',
-                      transition: 'all 0.2s ease',
-                    }}
+                    className={`debate-turn ${isBull ? 'bull' : 'bear'} ${active ? 'active' : ''}`}
                   >
-                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: 3, gap: 6 }}>
-                      <span
-                        className="mono xs"
-                        style={{
-                          fontWeight: 700,
-                          color: isBull ? '#6ee7b7' : '#fca5a5',
-                        }}
-                      >
-                        {turn.role_label?.toUpperCase() || turn.speaker.toUpperCase()}
+                    <div className="row-between" style={{ marginBottom: 4 }}>
+                      <span className="eyebrow" style={{ color: isBull ? 'var(--ink)' : 'var(--red)' }}>
+                        {turn.role_label || turn.speaker}
                       </span>
-                      <div className="row" style={{ gap: 6 }}>
-                        <span className="tag tag-neutral mono" style={{ fontSize: '0.68rem' }}>
-                          {turn.cited_metric_or_card_id}
-                        </span>
+                      <div className="row">
+                        <span className="badge mono">{turn.cited_metric_or_card_id}</span>
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
-                          style={{ padding: '2px 7px', fontSize: '0.68rem' }}
                           onClick={() => handleStopAndAsk(turn)}
                         >
-                          <MessageSquarePlus size={11} /> Ask
+                          Ask
                         </button>
                       </div>
                     </div>
-                    <span className="small" style={{ color: '#e2e8f0' }}>{turn.text}</span>
+                    <div className="small">{turn.text}</div>
                   </div>
                 );
               })}
             </div>
           </div>
         )}
-      </div>
+      </section>
 
+      {/* Symmetric Bull vs. Bear Columns */}
       <div className="debate-grid">
-        <div className="card" style={{ borderTop: '3px solid var(--green)' }}>
-          <h3 className="section-title" style={{ color: '#6ee7b7' }}>
-            <TrendingUp size={16} /> Bull Case (Optimist View)
-          </h3>
-          <div style={{ display: 'grid', gap: 12 }}>
+        <section className="surface stack-md" style={{ borderTop: '4px solid var(--ink)' }}>
+          <h3 className="section-title">Bull Case</h3>
+          <div className="stack-sm">
             {debate.bull_points.map((p, i) => (
-              <div key={i} className="card-subtle">
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 4 }}>{p.headline}</div>
-                <p className="small muted" style={{ margin: '0 0 6px', lineHeight: 1.5 }}>
+              <div key={i} className="surface-tight">
+                <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>{p.headline}</div>
+                <p className="xs muted" style={{ margin: '0 0 8px' }}>
                   {simpleMode ? p.simple_takeaway : p.evidence}
                 </p>
-                <div className="row" style={{ gap: 6 }}>
-                  <span className="tag tag-green mono">{p.supporting_metric}</span>
-                  {p.citation_ref && (
-                    <span className="tag tag-neutral mono xs">
-                      <Link2 size={10} /> {p.citation_ref}
-                    </span>
-                  )}
+                <div className="row">
+                  <span className="badge badge-good mono">{p.supporting_metric}</span>
+                  {p.citation_ref && <span className="badge mono">{p.citation_ref}</span>}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="card-subtle" style={{ marginTop: 14, borderColor: 'rgba(239,68,68,0.25)' }}>
-            <div className="xs" style={{ fontWeight: 700, color: '#fca5a5', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-              <ShieldAlert size={13} /> What Would Prove the Bull Wrong
+          <div className="surface-inset">
+            <div className="eyebrow eyebrow-red" style={{ marginBottom: 6 }}>
+              Falsifiers
             </div>
-            <ul className="xs muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+            <ul className="xs secondary" style={{ margin: 0, paddingLeft: 18 }}>
               {debate.what_proves_bull_wrong.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
             </ul>
           </div>
-        </div>
+        </section>
 
-        <div className="card" style={{ borderTop: '3px solid var(--red)' }}>
-          <h3 className="section-title" style={{ color: '#fca5a5' }}>
-            <TrendingDown size={16} /> Bear Case (Skeptic View)
-          </h3>
-          <div style={{ display: 'grid', gap: 12 }}>
+        <section className="surface stack-md" style={{ borderTop: '4px solid var(--red)' }}>
+          <h3 className="section-title red">Bear Case</h3>
+          <div className="stack-sm">
             {debate.bear_points.map((p, i) => (
-              <div key={i} className="card-subtle">
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 4 }}>{p.headline}</div>
-                <p className="small muted" style={{ margin: '0 0 6px', lineHeight: 1.5 }}>
+              <div key={i} className="surface-tight">
+                <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>{p.headline}</div>
+                <p className="xs muted" style={{ margin: '0 0 8px' }}>
                   {simpleMode ? p.simple_takeaway : p.evidence}
                 </p>
-                <div className="row" style={{ gap: 6 }}>
-                  <span className="tag tag-red mono">{p.supporting_metric}</span>
-                  {p.citation_ref && (
-                    <span className="tag tag-neutral mono xs">
-                      <Link2 size={10} /> {p.citation_ref}
-                    </span>
-                  )}
+                <div className="row">
+                  <span className="badge badge-risk mono">{p.supporting_metric}</span>
+                  {p.citation_ref && <span className="badge mono">{p.citation_ref}</span>}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="card-subtle" style={{ marginTop: 14, borderColor: 'rgba(16,185,129,0.25)' }}>
-            <div className="xs" style={{ fontWeight: 700, color: '#6ee7b7', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-              <ShieldAlert size={13} /> What Would Prove the Bear Wrong
+          <div className="surface-inset">
+            <div className="eyebrow" style={{ marginBottom: 6 }}>
+              Falsifiers
             </div>
-            <ul className="xs muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+            <ul className="xs secondary" style={{ margin: 0, paddingLeft: 18 }}>
               {debate.what_proves_bear_wrong.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
             </ul>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

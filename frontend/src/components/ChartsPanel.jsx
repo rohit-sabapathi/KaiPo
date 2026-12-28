@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
 
 const CHART_KEYS = [
   'revenue',
@@ -18,8 +17,7 @@ const CHART_KEYS = [
 
 function fmtCompact(val) {
   if (val === null || val === undefined) return 'N/A';
-  const abs = Math.abs(val);
-  if (abs >= 1000) return `${(val / 1000).toFixed(1)}k`;
+  if (Math.abs(val) >= 1000) return `${(val / 1000).toFixed(1)}k`;
   return `${val.toFixed(1)}`;
 }
 
@@ -36,20 +34,16 @@ export default function ChartsPanel({ metrics, currency }) {
       m.unit !== '%'
   );
 
-  const growthItems = comparable.filter(
-    (m) => m.delta_pct !== null && m.delta_pct !== undefined
-  );
+  const growthItems = comparable.filter((m) => m.delta_pct !== null && m.delta_pct !== undefined);
 
   if (comparable.length === 0) {
     return (
-      <div className="card">
-        <h3 className="section-title">
-          <BarChart3 size={16} color="#22d3ee" /> Visual Financial Comparison
-        </h3>
-        <p className="small muted">
-          No comparable two-period numeric metrics were available to plot for this filing.
+      <section className="surface">
+        <h2 className="section-title">Comparison Charts</h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          No comparable two-period metrics available.
         </p>
-      </div>
+      </section>
     );
   }
 
@@ -57,80 +51,54 @@ export default function ChartsPanel({ metrics, currency }) {
     1,
     ...comparable.flatMap((m) => [Math.abs(m.current_value || 0), Math.abs(m.prior_value || 0)])
   );
-  const maxGrowth = Math.max(
-    10,
-    ...growthItems.map((m) => Math.abs(m.delta_pct || 0))
-  );
-
+  const maxGrowth = Math.max(10, ...growthItems.map((m) => Math.abs(m.delta_pct || 0)));
   const unitLabel = comparable[0]?.unit || currency || '';
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <div className="card">
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-          <h3 className="section-title" style={{ margin: 0 }}>
-            <BarChart3 size={16} color="#22d3ee" />
-            Prior vs. Current Period ({unitLabel})
-          </h3>
-          <div className="row xs dim">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#52525b' }} /> Prior
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#06b6d4' }} /> Current
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#ef4444' }} /> Negative / Risk
-            </span>
+    <div className="stack-lg">
+      <section className="surface stack-md">
+        <div className="row-between">
+          <h2 className="section-title">Prior vs. Current ({unitLabel})</h2>
+          <div className="row xs mono dim">
+            <span>Prior (gray)</span>
+            <span>·</span>
+            <span>Current (black / red risk)</span>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div className="stack-sm">
           {comparable.map((m) => {
             const pWidth = (Math.abs(m.prior_value) / maxAbs) * 100;
             const cWidth = (Math.abs(m.current_value) / maxAbs) * 100;
             const currColor =
               m.current_value < 0 || m.signal === 'negative'
-                ? '#ef4444'
+                ? 'var(--red)'
                 : m.signal === 'warning'
-                  ? '#f59e0b'
-                  : m.signal === 'positive'
-                    ? '#10b981'
-                    : '#06b6d4';
-            const isHover = hovered === m.key;
+                  ? 'var(--gray-400)'
+                  : 'var(--ink)';
+            const badgeCls =
+              m.signal === 'positive'
+                ? 'badge-good'
+                : m.signal === 'warning'
+                  ? 'badge-warn'
+                  : m.signal === 'negative'
+                    ? 'badge-risk'
+                    : '';
 
             return (
               <div
                 key={m.key}
-                className="card-subtle"
+                className="surface-tight"
                 onMouseEnter={() => setHovered(m.key)}
                 onMouseLeave={() => setHovered(null)}
-                style={{
-                  padding: '10px 12px',
-                  borderColor: isHover ? 'rgba(6, 182, 212, 0.55)' : 'var(--border)',
-                  transition: 'border-color 0.1s ease',
-                }}
               >
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                <div className="row-between" style={{ marginBottom: 8 }}>
                   <strong className="small">{m.label}</strong>
-                  <div className="row mono xs" style={{ gap: 10 }}>
-                    <span className="dim">Prior: {fmtCompact(m.prior_value)}</span>
-                    <span style={{ color: '#f8fafc', fontWeight: 700 }}>
-                      Curr: {fmtCompact(m.current_value)}
-                    </span>
+                  <div className="row mono xs">
+                    <span className="dim">Prior {fmtCompact(m.prior_value)}</span>
+                    <strong>Curr {fmtCompact(m.current_value)}</strong>
                     {m.delta_pct !== null && m.delta_pct !== undefined && (
-                      <span
-                        className={`tag ${
-                          m.signal === 'positive'
-                            ? 'tag-green'
-                            : m.signal === 'warning'
-                              ? 'tag-amber'
-                              : m.signal === 'negative'
-                                ? 'tag-red'
-                                : 'tag-neutral'
-                        }`}
-                        style={{ padding: '1px 7px' }}
-                      >
+                      <span className={`badge ${badgeCls}`}>
                         {m.delta_pct > 0 ? '+' : ''}
                         {m.delta_pct.toFixed(1)}%
                       </span>
@@ -138,99 +106,62 @@ export default function ChartsPanel({ metrics, currency }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gap: 4 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="xs dim" style={{ width: 42 }}>Prior</span>
-                    <div style={{ flex: 1, height: 8, background: 'rgba(148,163,184,0.1)', borderRadius: 999, overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: `${Math.max(2, pWidth)}%`,
-                          height: '100%',
-                          background: '#475569',
-                          borderRadius: 999,
-                          transition: 'width 0.5s ease',
-                        }}
-                      />
+                <div className="stack-sm" style={{ gap: 5 }}>
+                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                    <span className="xs dim" style={{ width: 38 }}>Prior</span>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: `${Math.max(2, pWidth)}%`, background: 'var(--gray-300)' }} />
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="xs dim" style={{ width: 42 }}>Curr</span>
-                    <div style={{ flex: 1, height: 10, background: 'rgba(148,163,184,0.1)', borderRadius: 999, overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: `${Math.max(2, cWidth)}%`,
-                          height: '100%',
-                          background: currColor,
-                          borderRadius: 999,
-                          transition: 'width 0.5s ease',
-                        }}
-                      />
+                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                    <span className="xs dim" style={{ width: 38 }}>Curr</span>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: `${Math.max(2, cWidth)}%`, background: currColor }} />
                     </div>
                   </div>
                 </div>
 
-                {isHover && m.formula && (
-                  <div className="formula-box" style={{ marginTop: 8 }}>
-                    {m.formula}
-                  </div>
-                )}
+                {hovered === m.key && m.formula && <div className="formula-box">{m.formula}</div>}
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
       {growthItems.length > 0 && (
-        <div className="card">
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-            <h3 className="section-title" style={{ margin: 0 }}>
-              <TrendingUp size={16} color="#a5b4fc" />
-              Growth Rate &amp; Divergence View (% Change)
-            </h3>
-            <span className="xs dim" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <AlertTriangle size={12} color="#f59e0b" /> Spot when Inventory/Debt grows faster than Revenue
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gap: 10 }}>
+        <section className="surface stack-md">
+          <h2 className="section-title">Period Change (%)</h2>
+          <div className="stack-sm">
             {growthItems.map((m) => {
               const pct = m.delta_pct || 0;
               const barPct = Math.min(100, (Math.abs(pct) / maxGrowth) * 100);
-              const isPos = pct >= 0;
               const color =
-                m.signal === 'positive'
-                  ? '#10b981'
+                m.signal === 'negative' || pct < 0
+                  ? 'var(--red)'
                   : m.signal === 'warning'
-                    ? '#f59e0b'
-                    : m.signal === 'negative'
-                      ? '#ef4444'
-                      : isPos
-                        ? '#06b6d4'
-                        : '#ef4444';
+                    ? 'var(--gray-400)'
+                    : 'var(--ink)';
 
               return (
-                <div key={m.key} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 70px', alignItems: 'center', gap: 12 }}>
-                  <span className="xs" style={{ color: '#cbd5e1', fontWeight: 600 }}>{m.label}</span>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', height: 14, background: 'rgba(148,163,184,0.08)', borderRadius: 6, overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', height: '100%', borderRight: '1px solid rgba(148,163,184,0.35)' }}>
-                      {!isPos && (
-                        <div style={{ width: `${barPct}%`, height: '100%', background: color, borderRadius: '4px 0 0 4px' }} />
-                      )}
+                <div key={m.key} className="chart-row-div">
+                  <span className="xs secondary" style={{ fontWeight: 600 }}>{m.label}</span>
+                  <div className="div-track">
+                    <div className="div-left">
+                      {pct < 0 && <div style={{ width: `${barPct}%`, height: '100%', background: color }} />}
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'flex-start', height: '100%' }}>
-                      {isPos && (
-                        <div style={{ width: `${barPct}%`, height: '100%', background: color, borderRadius: '0 4px 4px 0' }} />
-                      )}
+                    <div className="div-right">
+                      {pct >= 0 && <div style={{ width: `${barPct}%`, height: '100%', background: color }} />}
                     </div>
                   </div>
-                  <span className="mono xs" style={{ textAlign: 'right', color, fontWeight: 700 }}>
-                    {pct > 0 ? '+' : ''}{pct.toFixed(1)}%
+                  <span className="mono xs" style={{ textAlign: 'right', fontWeight: 700, color }}>
+                    {pct > 0 ? '+' : ''}
+                    {pct.toFixed(1)}%
                   </span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

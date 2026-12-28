@@ -1,28 +1,23 @@
-import { Globe, ExternalLink, Info, Search } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 export default function GroundingPanel({ grounding, simpleMode }) {
   return (
-    <div className="card">
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <h3 className="section-title" style={{ margin: 0 }}>
-          <Globe size={16} color="#22d3ee" />
-          Google Search Grounding &amp; Peer Verification
-        </h3>
-        <span className={`tag ${grounding.enabled ? 'tag-green' : 'tag-neutral'}`}>
-          {grounding.enabled ? 'Live Grounded' : 'Skipped / Offline'}
+    <section className="surface stack-md">
+      <div className="row-between">
+        <h2 className="section-title">Web Grounding</h2>
+        <span className={`badge ${grounding.enabled ? 'badge-good' : ''}`}>
+          {grounding.enabled ? 'Grounded' : 'Unavailable'}
         </span>
       </div>
 
-      <p className="small" style={{ margin: '0 0 14px', lineHeight: 1.65, color: '#e2e8f0' }}>
+      <p className="small secondary" style={{ margin: 0 }}>
         {simpleMode ? grounding.summary_simple : grounding.summary_analyst}
       </p>
 
       {grounding.peer_signals?.length > 0 && (
-        <div className="card-subtle" style={{ marginBottom: 14 }}>
-          <div className="xs" style={{ fontWeight: 700, color: '#a5b4fc', marginBottom: 6 }}>
-            Peer &amp; Sector Signals
-          </div>
-          <ul className="small muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+        <div className="surface-inset">
+          <div className="eyebrow" style={{ marginBottom: 6 }}>Peer Signals</div>
+          <ul className="xs secondary" style={{ margin: 0, paddingLeft: 18 }}>
             {grounding.peer_signals.map((sig, i) => (
               <li key={i}>{sig}</li>
             ))}
@@ -31,44 +26,31 @@ export default function GroundingPanel({ grounding, simpleMode }) {
       )}
 
       {grounding.queries_used?.length > 0 && (
-        <div style={{ marginBottom: 14 }}>
-          <div className="xs dim" style={{ marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-            <Search size={12} /> Search Queries Gemini Executed
-          </div>
-          <div className="row">
-            {grounding.queries_used.map((q, i) => (
-              <span key={i} className="tag tag-neutral mono">{q}</span>
-            ))}
-          </div>
+        <div className="row">
+          {grounding.queries_used.map((q, i) => (
+            <span key={i} className="badge mono">{q}</span>
+          ))}
         </div>
       )}
 
       {grounding.sources?.length > 0 && (
-        <div>
-          <div className="xs dim" style={{ marginBottom: 8 }}>Verified Web Sources</div>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {grounding.sources.map((s, i) => (
-              <a
-                key={i}
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                className="card-subtle row"
-                style={{ justifyContent: 'space-between', padding: '9px 12px' }}
-              >
-                <span className="small" style={{ color: '#e2e8f0' }}>{s.title}</span>
-                <ExternalLink size={13} color="#22d3ee" />
-              </a>
-            ))}
-          </div>
+        <div className="stack-sm">
+          {grounding.sources.map((s, i) => (
+            <a
+              key={i}
+              href={s.url}
+              target="_blank"
+              rel="noreferrer"
+              className="surface-tight row-between"
+            >
+              <span className="small">{s.title}</span>
+              <ExternalLink size={12} />
+            </a>
+          ))}
         </div>
       )}
 
-      {grounding.limitation_note && (
-        <div className="xs dim" style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Info size={12} /> {grounding.limitation_note}
-        </div>
-      )}
-    </div>
+      {grounding.limitation_note && <div className="xs dim">{grounding.limitation_note}</div>}
+    </section>
   );
 }
