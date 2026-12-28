@@ -1,15 +1,17 @@
-import { Activity, ShieldCheck, RotateCcw } from 'lucide-react';
+import { Activity, ShieldCheck, RotateCcw, GitCompare } from 'lucide-react';
 
 export default function Header({
   simpleMode,
   setSimpleMode,
   onOpenTrace,
   traceCount,
+  onOpenHistory,
+  historyCount,
   hasAnalysis,
   onReset,
 }) {
   return (
-    <header className="header">
+    <header className="header no-print">
       <div className="header-inner">
         <div className="brand" onClick={onReset} role="button" tabIndex={0}>
           <div className="brand-mark">
@@ -36,6 +38,14 @@ export default function Header({
               Analyst Mode
             </button>
           </div>
+
+          <button className="btn btn-sm" onClick={onOpenHistory}>
+            <GitCompare size={14} color="#a5b4fc" />
+            Compare
+            {historyCount > 0 && (
+              <span className="tag tag-neutral" style={{ padding: '1px 6px' }}>{historyCount}</span>
+            )}
+          </button>
 
           <button className="btn btn-sm" onClick={onOpenTrace}>
             <Activity size={14} color="#22d3ee" />

@@ -8,18 +8,45 @@ import {
   Globe,
   MessageSquareCode,
   AlertTriangle,
+  BookmarkCheck,
+  BarChart3,
+  Download,
+  Printer,
+  FileText,
 } from 'lucide-react';
-import { analyzeSample, analyzeUpload, fetchHealth, fetchSamples } from './api.js';
+import {
+  analyzeSample,
+  analyzeSecUrl,
+  analyzeUpload,
+  fetchHealth,
+  fetchSamples,
+  saveSnapshot,
+} from './api.js';
 import Header from './components/Header.jsx';
 import InputStage from './components/InputStage.jsx';
 import MetricsGrid from './components/MetricsGrid.jsx';
 import FlagCards from './components/FlagCards.jsx';
+import HedgingScorecard from './components/HedgingScorecard.jsx';
 import DebateArena from './components/DebateArena.jsx';
 import PromiseTracker from './components/PromiseTracker.jsx';
 import GroundingPanel from './components/GroundingPanel.jsx';
 import AskFiling from './components/AskFiling.jsx';
 import PipelineDrawer from './components/PipelineDrawer.jsx';
 import GuardrailsBar from './components/GuardrailsBar.jsx';
+import ChartsPanel from './components/ChartsPanel.jsx';
+import HistoryCompare from './components/HistoryCompare.jsx';
+import { downloadKaiPoMemo } from './utils/exportMemo.js';
+
+const HISTORY_KEY = 'kaipo_history_v1';
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
 
 const PIPELINE_STEPS = [
   '1. Gemini Flash — Multimodal & Structured JSON Extraction',
@@ -71,7 +98,23 @@ export default function App() {
   const [analysis, setAnalysis] = useState(null);
   const [trace, setTrace] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState(loadHistory);
+  const [uploadedPdfUrl, setUploadedPdfUrl] = useState(null);
   const [tab, setTab] = useState('overview');
+  const [snapshotMsg, setSnapshotMsg] = useState('');
+
+  const pushToHistory = (item) => {
+    setHistory((prev) => {
+      const next = [item, ...prev.filter((p) => p.analysis_id !== item.analysis_id)].slice(0, 10);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => {});
@@ -96,6 +139,8 @@ export default function App() {
       const data = await analyzeSample(sampleId, enableSearch);
       setAnalysis(data);
       setTrace(data.pipeline_trace || []);
+      setUploadedPdfUrl(null);
+      pushToHistory(data);
       setTab('overview');
     } catch (e) {
       setError(e.message);
@@ -108,9 +153,17 @@ export default function App() {
     setLoading(true);
     setError('');
     try {
+      const file = formData.get('filing');
+      if (file && file.name && file.name.toLowerCase().endsWith('.pdf')) {
+        if (uploadedPdfUrl) URL.revokeObjectURL(uploadedPdfUrl);
+        setUploadedPdfUrl(URL.createObjectURL(file));
+      } else {
+        setUploadedPdfUrl(null);
+      }
       const data = await analyzeUpload(formData);
       setAnalysis(data);
       setTrace(data.pipeline_trace || []);
+      pushToHistory(data);
       setTab('overview');
     } catch (e) {
       setError(e.message);
@@ -119,9 +172,39 @@ export default function App() {
     }
   };
 
+  const handleRunSecUrl = async (payload) => {
+    setLoading(true);
+    setError('');
+    setSnapshotMsg('');
+    try {
+      const data = await analyzeSecUrl(payload);
+      setAnalysis(data);
+      setTrace(data.pipeline_trace || []);
+      setUploadedPdfUrl(null);
+      pushToHistory(data);
+      setTab('overview');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSnapshot = async () => {
+    if (!analysis) return;
+    setSnapshotMsg('Saving...');
+    try {
+      const res = await saveSnapshot(analysis.analysis_id, analysis.sample_id);
+      setSnapshotMsg(`Saved: ${res.snapshot_file}`);
+    } catch (e) {
+      setSnapshotMsg(`Failed: ${e.message}`);
+    }
+  };
+
   const handleReset = () => {
     setAnalysis(null);
     setError('');
+    setSnapshotMsg('');
     setTab('overview');
   };
 
@@ -140,6 +223,8 @@ export default function App() {
         setSimpleMode={setSimpleMode}
         onOpenTrace={() => setDrawerOpen(true)}
         traceCount={trace.length}
+        onOpenHistory={() => setHistoryOpen(true)}
+        historyCount={history.length}
         hasAnalysis={Boolean(analysis)}
         onReset={handleReset}
       />
@@ -186,6 +271,7 @@ export default function App() {
             setEnableSearch={setEnableSearch}
             onRunSample={handleRunSample}
             onRunUpload={handleRunUpload}
+            onRunSecUrl={handleRunSecUrl}
             health={health}
           />
         )}
@@ -206,6 +292,47 @@ export default function App() {
                     {analysis.ticker} · {analysis.period}
                   </span>
                   {analysis.is_sample && <span className="tag tag-indigo">Demo Benchmark</span>}
+                  {analysis.is_fallback_snapshot && (
+                    <span className="tag tag-amber">Offline Fallback Snapshot</span>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm no-print"
+                    onClick={handleSaveSnapshot}
+                    title="Save this verified analysis as an offline fallback snapshot"
+                  >
+                    <BookmarkCheck size={13} color="#10b981" />
+                    {snapshotMsg || 'Save Snapshot'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm no-print"
+                    onClick={() => downloadKaiPoMemo(analysis, simpleMode)}
+                    title="Export complete KaiPo forensic memo as Markdown"
+                  >
+                    <Download size={13} color="#a5b4fc" />
+                    Memo (.md)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm no-print"
+                    onClick={() => window.print()}
+                    title="Print or Save as PDF"
+                  >
+                    <Printer size={13} color="#22d3ee" />
+                    PDF
+                  </button>
+                  {uploadedPdfUrl && (
+                    <a
+                      href={uploadedPdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-sm no-print"
+                    >
+                      <FileText size={13} color="#f59e0b" />
+                      Open PDF
+                    </a>
+                  )}
                 </div>
 
                 <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem', letterSpacing: '-0.02em' }}>
@@ -231,12 +358,18 @@ export default function App() {
               </div>
             </section>
 
-            <nav className="tabs">
+            <nav className="tabs no-print">
               <button
                 className={`tab-btn ${tab === 'overview' ? 'active' : ''}`}
                 onClick={() => setTab('overview')}
               >
                 <FileSearch size={15} /> Receipt Cards &amp; Math
+              </button>
+              <button
+                className={`tab-btn ${tab === 'charts' ? 'active' : ''}`}
+                onClick={() => setTab('charts')}
+              >
+                <BarChart3 size={15} /> Charts
               </button>
               <button
                 className={`tab-btn ${tab === 'debate' ? 'active' : ''}`}
@@ -272,11 +405,21 @@ export default function App() {
                   simpleMode={simpleMode}
                 />
                 <FlagCards flags={analysis.flags} simpleMode={simpleMode} />
+                <HedgingScorecard scorecard={analysis.hedging_scorecard} simpleMode={simpleMode} />
               </>
             )}
 
+            {tab === 'charts' && (
+              <ChartsPanel metrics={analysis.metrics} currency={analysis.currency} />
+            )}
+
             {tab === 'debate' && (
-              <DebateArena debate={analysis.debate} simpleMode={simpleMode} />
+              <DebateArena
+                analysisId={analysis.analysis_id}
+                debate={analysis.debate}
+                simpleMode={simpleMode}
+                onTraceAppend={(newSteps) => setTrace((prev) => [...prev, ...newSteps])}
+              />
             )}
 
             {tab === 'promises' && (
@@ -306,6 +449,26 @@ export default function App() {
       </main>
 
       <PipelineDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} trace={trace} />
+      {historyOpen && (
+        <HistoryCompare
+          history={history}
+          onSelect={(item) => {
+            setAnalysis(item);
+            setTrace(item.pipeline_trace || []);
+            setUploadedPdfUrl(null);
+            setTab('overview');
+          }}
+          onClear={() => {
+            setHistory([]);
+            try {
+              localStorage.removeItem(HISTORY_KEY);
+            } catch {
+              // ignore
+            }
+          }}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
     </>
   );
 }

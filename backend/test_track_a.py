@@ -17,9 +17,10 @@ from pathlib import Path
 from app.config import SNAPSHOTS_DIR, has_valid_api_key
 from app.gemini_pipeline import benchmark_context_cache, run_full_analysis
 from app.live_data import fetch_sec_filing_text
+from app.hedging import analyze_hedging_scorecard
 from app.main import app
 from app.samples import load_sample_content
-from app.schemas import FinancialMetricRaw
+from app.schemas import ExecutiveClaim, FinancialMetricRaw
 from app.snapshots import list_snapshots, load_snapshot, save_snapshot
 from app.verifier import run_forensic_checks, verify_metrics
 
@@ -38,6 +39,7 @@ def test_routes() -> None:
         "/api/benchmark/cache",
         "/api/snapshots",
         "/api/snapshots/save/{analysis_id}",
+        "/api/debate/audio",
     }
     missing = expected - paths
     assert not missing, f"Missing API routes: {missing}"
@@ -137,11 +139,38 @@ def run_live_smoke() -> None:
         print(f"       Cache bench: {bench.note}")
 
 
+def test_hedging_and_dual_quarter() -> None:
+    claims = [
+        ExecutiveClaim(
+            speaker="CEO Mark Ellison",
+            quote="Demand is extraordinarily healthy; great question, we are excited about upcoming launches in a dynamic environment.",
+            topic="demand",
+            tone="evasive",
+            location="Q&A",
+        ),
+        ExecutiveClaim(
+            speaker="CFO Diane Brooks",
+            quote="We are not providing a specific threshold due to a transient timing shift.",
+            topic="margins",
+            tone="defensive",
+            location="Q&A",
+        ),
+    ]
+    sc = analyze_hedging_scorecard(claims)
+    assert sc.overall_hedging_score >= 50, f"Expected elevated hedging score, got {sc.overall_hedging_score}"
+    assert len(sc.speaker_scores) == 2
+    assert len(sc.evasive_exchanges) == 2
+    meta, content, _ = load_sample_content("us_apex_retail_q2")
+    assert content and "Q1 FY2026 MANAGEMENT COMMITMENTS" in content, "Dual-quarter prior filing not attached!"
+    print(f"[PASS] Hedging scorecard ({sc.overall_hedging_score}/100, {sc.risk_label}) & dual-quarter load OK.")
+
+
 if __name__ == "__main__":
     test_routes()
     test_verifier_all_checks()
+    test_hedging_and_dual_quarter()
     test_sec_ssrf_guard()
     test_snapshot_roundtrip()
     if "--live" in sys.argv:
         run_live_smoke()
-    print("\nTrack A checks complete.")
+    print("\nTrack A + B checks complete.")

@@ -17,6 +17,7 @@ class SampleMeta:
     description: str
     filename: str
     is_pdf: bool = False
+    prior_filename: Optional[str] = None
 
 
 BUILTIN_SAMPLES: list[SampleMeta] = [
@@ -27,9 +28,10 @@ BUILTIN_SAMPLES: list[SampleMeta] = [
         market="US",
         period="Q2 FY2026",
         currency="USD",
-        badge="Classic Spin Alert",
-        description="CEO celebrates 'record demand', while inventory jumps +31% and cash conversion collapses.",
+        badge="Dual-Qtr · Spin Alert",
+        description="Paired Q1+Q2 filing: CEO celebrates 'record demand', while inventory jumps +31% and cash conversion collapses.",
         filename="us_apex_retail_q2.txt",
+        prior_filename="us_apex_retail_q1_prior.txt",
     ),
     SampleMeta(
         sample_id="in_vayu_motors_q3",
@@ -105,7 +107,12 @@ def load_sample_content(sample_id: str) -> tuple[SampleMeta, Optional[str], Opti
             path = SAMPLES_DIR / s.filename
             if not path.exists():
                 raise FileNotFoundError(f"Sample file missing: {path}")
-            return s, path.read_text(encoding="utf-8"), None
+            content = path.read_text(encoding="utf-8")
+            if s.prior_filename:
+                prior_path = SAMPLES_DIR / s.prior_filename
+                if prior_path.exists():
+                    content += "\n\n=== PRIOR QUARTER FILING (AUTO-ATTACHED FOR PROMISE AUDIT) ===\n" + prior_path.read_text(encoding="utf-8")
+            return s, content, None
 
     if sample_id.startswith("pdf_") and SAMPLES_DIR.exists():
         for pdf in SAMPLES_DIR.glob("*.pdf"):

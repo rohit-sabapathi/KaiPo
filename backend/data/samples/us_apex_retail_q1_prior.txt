@@ -1,0 +1,21 @@
+[DEMO BENCHMARK PRIOR-QUARTER FILING — FOR DUAL-QUARTER PROMISE TRACKER DEMO]
+COMPANY: Apex Outdoor Retail Corp.
+TICKER: APEX (NASDAQ | US)
+PERIOD: Q1 FY2026 (Three Months Ended March 31, 2026)
+CURRENCY: USD Millions (except per-share data)
+
+=== PAGE 1: Q1 FY2026 MANAGEMENT COMMITMENTS ===
+CEO Mark Ellison (Q1 FY2026 Prepared Remarks):
+"We are entering FY2026 with clear operational priorities. First, we commit to reducing year-over-year inventory growth below 10% by Q2 FY2026 through disciplined purchasing. Second, we will defend GAAP gross margin above 40.0% throughout FY2026."
+
+CFO Diane Brooks (Q1 FY2026 Guidance):
+"Third, we expect to generate positive Free Cash Flow in Q2 FY2026 specifically to fund debt reduction. Fourth, we establish full-year FY2026 revenue guidance in the $2.58 billion to $2.64 billion range."
+
+=== PAGE 2: Q1 FY2026 BASELINE SNAPSHOT (USD Millions) ===
+Line Item                          | Q1 FY2026 | Q1 FY2025 | Unit
+-----------------------------------|-----------|-----------|----------
+Revenue                            | 598.4     | 566.0     | USD M
+Gross Margin (%)                   | 40.6      | 40.4      | %
+Inventory                          | 354.0     | 297.5     | USD M
+Free Cash Flow (Reported)          | 16.2      | 18.0      | USD M
+Total Debt                         | 360.0     | 348.0     | USD M

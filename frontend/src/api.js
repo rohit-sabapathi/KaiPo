@@ -53,3 +53,39 @@ export async function askFiling(payload) {
   });
   return handleResponse(res);
 }
+
+export async function analyzeSecUrl(payload) {
+  const res = await fetch(`${API_BASE}/api/analyze/sec-url`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}
+
+export async function benchmarkCache(payload) {
+  const res = await fetch(`${API_BASE}/api/benchmark/cache`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}
+
+export async function saveSnapshot(analysisId, sampleId) {
+  const qs = sampleId ? `?sample_id=${encodeURIComponent(sampleId)}` : '';
+  const res = await fetch(
+    `${API_BASE}/api/snapshots/save/${encodeURIComponent(analysisId)}${qs}`,
+    { method: 'POST' }
+  );
+  return handleResponse(res);
+}
+
+export async function generateVoiceDebate(payload) {
+  const res = await fetch(`${API_BASE}/api/debate/audio`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}

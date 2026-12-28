@@ -14,11 +14,13 @@ from .gemini_pipeline import (
     ANALYSES_STORE,
     ask_filing,
     benchmark_context_cache,
+    fetch_grounded_earnings_brief,
     run_full_analysis,
 )
 from .live_data import fetch_sec_filing_text, lookup_ticker
 from .samples import list_samples, load_sample_content
 from .snapshots import list_snapshots, load_snapshot, save_snapshot
+from .voice_debate import generate_voice_debate
 from .schemas import (
     AnalysisResponse,
     AskRequest,
@@ -27,6 +29,8 @@ from .schemas import (
     CacheBenchmarkResponse,
     LiveTickerResponse,
     SecUrlAnalyzeRequest,
+    VoiceDebateRequest,
+    VoiceDebateResponse,
 )
 
 app = FastAPI(
@@ -115,21 +119,39 @@ def analyze_sample(
 
 @app.post("/api/analyze/sec-url", response_model=AnalysisResponse)
 async def analyze_sec_url(req: SecUrlAnalyzeRequest):
+    ticker_clean = req.ticker.strip().upper() if req.ticker else None
+    market_hint = (
+        "IN" if ticker_clean and (ticker_clean.endswith(".NS") or ticker_clean.endswith(".BO")) else "US"
+    )
+    filing_text = ""
     try:
-        filing_text = await fetch_sec_filing_text(req.url)
+        filing_text = await fetch_sec_filing_text(
+            req.url,
+            ticker_fallback=ticker_clean,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Failed to fetch SEC filing ({type(exc).__name__}): {exc}",
-        ) from exc
+    except Exception as sec_exc:
+        # Campus/ISP firewall fallback: pull latest public earnings facts via Gemini Search Grounding
+        if ticker_clean:
+            try:
+                filing_text = fetch_grounded_earnings_brief(ticker_clean)
+            except Exception as g_exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail=(
+                        f"SEC EDGAR unreachable ({type(sec_exc).__name__}) and Search Grounding fallback "
+                        f"also failed ({type(g_exc).__name__}: {g_exc}). Please upload the filing PDF directly."
+                    ),
+                ) from g_exc
+        else:
+            raise HTTPException(status_code=502, detail=str(sec_exc)) from sec_exc
 
     try:
         return run_full_analysis(
             text_content=filing_text,
-            market_hint="US",
-            ticker_hint=req.ticker.strip().upper() if req.ticker else None,
+            market_hint=market_hint,
+            ticker_hint=ticker_clean,
             enable_search=req.enable_search,
             is_sample=False,
         )
@@ -266,3 +288,17 @@ def post_save_snapshot(analysis_id: str, sample_id: Optional[str] = None):
         raise HTTPException(status_code=404, detail="Analysis not found.")
     path = save_snapshot(ANALYSES_STORE[analysis_id], sample_id=sample_id)
     return {"status": "saved", "snapshot_file": path.name, "sample_id": path.stem}
+
+
+@app.post("/api/debate/audio", response_model=VoiceDebateResponse)
+def post_voice_debate(req: VoiceDebateRequest):
+    if req.analysis_id not in ANALYSES_STORE:
+        raise HTTPException(status_code=404, detail="Analysis session not found.")
+    try:
+        return generate_voice_debate(ANALYSES_STORE[req.analysis_id], use_tts=req.use_tts)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Voice debate failed: {type(exc).__name__}: {exc}"
+        ) from exc

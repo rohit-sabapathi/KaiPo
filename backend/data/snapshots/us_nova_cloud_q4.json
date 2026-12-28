@@ -1,0 +1,570 @@
+{
+  "analysis_id": "14ad6a0c-08c8-4f3e-acad-305bc79cc19d",
+  "is_sample": true,
+  "sample_id": "us_nova_cloud_q4",
+  "is_fallback_snapshot": false,
+  "snapshot_saved_at": "2026-12-28T06:36:46.831876+00:00",
+  "company_name": "NovaCloud Systems Inc.",
+  "ticker": "NVCL",
+  "market": "US",
+  "currency": "USD",
+  "period": "Q4 FY2026",
+  "kaipo_score": 85,
+  "verdict_label": "Clean & Backed",
+  "headline_analyst": "NovaCloud delivers strong organic growth and cash conversion, partially offset by elevated stock-based compensation dilution.",
+  "headline_simple": "NovaCloud had a genuinely strong quarter with solid cash flow and higher sales, though employee stock pay remains high.",
+  "executive_summary_analyst": "NovaCloud Systems delivered a robust Q4 FY2026, outperforming prior guidance with revenue of $486.0 million, up 22.1% YoY, driven by strong enterprise demand and inference-cost optimization. GAAP gross margin expanded 190 bps YoY to 76.8%. Operating cash flow surged to $148.5 million and free cash flow reached $124.0 million. The company strengthened its balance sheet by expanding cash reserves to $1.24 billion and reducing total debt by $50 million, while addressing ongoing shareholder concerns regarding stock-based compensation (SBC), which stood at 18.2% of revenue.",
+  "executive_summary_simple": "NovaCloud had a very strong final quarter of the year, beating its sales and cash goals. Sales grew by more than 20% compared to last year, and they made more profit on each sale. They also saved up more cash, paid off some debt, and generated lots of extra money after paying for equipment. The only downside is they pay their AI engineers a lot in stock, which they promised to reduce over time.",
+  "metrics": [
+    {
+      "key": "revenue",
+      "label": "Revenue",
+      "current_value": 486.0,
+      "prior_value": 398.0,
+      "unit": "USD M",
+      "delta_abs": 88.0,
+      "delta_pct": 22.11,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((486.0 - 398.0) / |398.0|) \u00d7 100 = +22.11%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "gross_profit",
+      "label": "Gross Profit",
+      "current_value": 373.2,
+      "prior_value": 298.1,
+      "unit": "USD M",
+      "delta_abs": 75.1,
+      "delta_pct": 25.19,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((373.2 - 298.1) / |298.1|) \u00d7 100 = +25.19%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "gross_margin_pct",
+      "label": "Gross Margin (%)",
+      "current_value": 76.8,
+      "prior_value": 74.9,
+      "unit": "%",
+      "delta_abs": 1.9,
+      "delta_pct": 1.9,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "(76.80% - 74.90%) = +1.90 pp",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "operating_income",
+      "label": "Operating Income (GAAP)",
+      "current_value": 68.4,
+      "prior_value": 41.2,
+      "unit": "USD M",
+      "delta_abs": 27.2,
+      "delta_pct": 66.02,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((68.4 - 41.2) / |41.2|) \u00d7 100 = +66.02%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "net_income",
+      "label": "Net Income (GAAP)",
+      "current_value": 74.2,
+      "prior_value": 48.0,
+      "unit": "USD M",
+      "delta_abs": 26.2,
+      "delta_pct": 54.58,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((74.2 - 48.0) / |48.0|) \u00d7 100 = +54.58%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "eps",
+      "label": "Diluted EPS",
+      "current_value": 0.62,
+      "prior_value": 0.41,
+      "unit": "USD/share",
+      "delta_abs": 0.21,
+      "delta_pct": 51.22,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((0.62 - 0.41) / |0.41|) \u00d7 100 = +51.22%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "operating_cash_flow",
+      "label": "Operating Cash Flow",
+      "current_value": 148.5,
+      "prior_value": 104.2,
+      "unit": "USD M",
+      "delta_abs": 44.3,
+      "delta_pct": 42.51,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((148.5 - 104.2) / |104.2|) \u00d7 100 = +42.51%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "capex",
+      "label": "Capital Expenditures (CapEx)",
+      "current_value": 24.5,
+      "prior_value": 21.0,
+      "unit": "USD M",
+      "delta_abs": 3.5,
+      "delta_pct": 16.67,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((24.5 - 21.0) / |21.0|) \u00d7 100 = +16.67%",
+      "verified_by_python": true,
+      "signal": "neutral"
+    },
+    {
+      "key": "free_cash_flow",
+      "label": "Free Cash Flow (Reported)",
+      "current_value": 124.0,
+      "prior_value": 83.2,
+      "unit": "USD M",
+      "delta_abs": 40.8,
+      "delta_pct": 49.04,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((124.0 - 83.2) / |83.2|) \u00d7 100 = +49.04%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "accounts_receivable",
+      "label": "Accounts Receivable",
+      "current_value": 194.0,
+      "prior_value": 162.5,
+      "unit": "USD M",
+      "delta_abs": 31.5,
+      "delta_pct": 19.38,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((194.0 - 162.5) / |162.5|) \u00d7 100 = +19.38%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "deferred_revenue",
+      "label": "Deferred Revenue",
+      "current_value": 542.0,
+      "prior_value": 438.0,
+      "unit": "USD M",
+      "delta_abs": 104.0,
+      "delta_pct": 23.74,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((542.0 - 438.0) / |438.0|) \u00d7 100 = +23.74%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "cash_and_equivalents",
+      "label": "Cash & Cash Equivalents",
+      "current_value": 1240.0,
+      "prior_value": 1065.0,
+      "unit": "USD M",
+      "delta_abs": 175.0,
+      "delta_pct": 16.43,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((1240.0 - 1065.0) / |1065.0|) \u00d7 100 = +16.43%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "total_debt",
+      "label": "Total Debt",
+      "current_value": 350.0,
+      "prior_value": 400.0,
+      "unit": "USD M",
+      "delta_abs": -50.0,
+      "delta_pct": -12.5,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((350.0 - 400.0) / |400.0|) \u00d7 100 = -12.50%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "sbc",
+      "label": "Stock-Based Compensation (SBC)",
+      "current_value": 88.5,
+      "prior_value": 76.4,
+      "unit": "USD M",
+      "delta_abs": 12.1,
+      "delta_pct": 15.84,
+      "period_label": "Q4 FY2026 vs Q4 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((88.5 - 76.4) / |76.4|) \u00d7 100 = +15.84%",
+      "verified_by_python": true,
+      "signal": "warning"
+    }
+  ],
+  "python_checks": [
+    {
+      "check_id": "cash_conversion",
+      "title": "Strong Cash-Backed Earnings",
+      "severity": "green",
+      "metric_summary": "OCF / Net Income = 2.00x",
+      "formula": "OCF (148.5) / Net Income (74.2) = 2.00x",
+      "simple_note": "Real cash coming in (2.00x) easily backs up the profits they announced.",
+      "analyst_note": "Operating cash flow covers 2.00x of reported net income, confirming high earnings quality.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "gross_margin_verify",
+      "title": "Gross Margin Expanding",
+      "severity": "green",
+      "metric_summary": "76.79% vs 74.90% (+1.89 pp)",
+      "formula": "(373.2/486.0)\u00d7100 - (298.1/398.0)\u00d7100 = 76.79% - 74.90% = +1.89 pp",
+      "simple_note": "Out of every 100 earned in sales, the company kept 76.8 after product costs (down/up +1.9 points from 74.9).",
+      "analyst_note": "Recomputed gross margin shifted +1.89 pp (74.90% \u2192 76.79%). Reported headline margin was 76.80%.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "sbc_dilution",
+      "title": "Heavy Stock-Based Compensation",
+      "severity": "amber",
+      "metric_summary": "SBC = 18.2% of revenue",
+      "formula": "SBC (88.5) / Revenue (486.0) \u00d7 100 = 18.21%",
+      "simple_note": "The company pays employees heavily in company shares (18.2% of sales). That hides real salary cost from 'adjusted' profit numbers.",
+      "analyst_note": "Stock-based compensation consumes 18.2% of revenue. Non-GAAP profit may look far stronger than GAAP earnings once shareholder dilution is counted.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "operating_margin_verify",
+      "title": "Operating Margin Expanding",
+      "severity": "green",
+      "metric_summary": "14.07% vs 10.35% (+3.72 pp)",
+      "formula": "(68.4/486.0)\u00d7100 - (41.2/398.0)\u00d7100 = 14.07% - 10.35% = +3.72 pp",
+      "simple_note": "After paying day-to-day running costs, the company kept 14.1 out of every 100 in sales (+3.7 points vs last year).",
+      "analyst_note": "Operating margin moved +3.72 pp (10.35% \u2192 14.07%), reflecting core profitability after SG&A and R&D expenses.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "debt_to_cash_ratio",
+      "title": "Net Cash Balance Sheet",
+      "severity": "green",
+      "metric_summary": "Debt / Cash = 0.28x",
+      "formula": "Debt (350.0) / Cash (1240.0) = 0.28x | Net Debt: -890.00 USD M",
+      "simple_note": "The company has more cash in the bank than total debt (0.28x).",
+      "analyst_note": "Cash comfortably exceeds debt (0.28x debt-to-cash; net cash 890.0 USD M).",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "deferred_rev_divergence",
+      "title": "Forward Bookings Supporting Growth",
+      "severity": "green",
+      "metric_summary": "Deferred Rev +23.7% vs Revenue +22.1% (+1.6 pp)",
+      "formula": "Deferred Rev \u0394 (+23.74%) - Revenue \u0394 (+22.11%) = +1.63 pp",
+      "simple_note": "Customers are paying upfront for future subscriptions as fast as (or faster than) current sales.",
+      "analyst_note": "Upfront customer billings (deferred revenue) kept pace with or exceeded recognized revenue, supporting visibility into future quarters.",
+      "verified_by_python": true
+    }
+  ],
+  "flags": [
+    {
+      "severity": "green",
+      "title": "Strong Cash-Backed Earnings",
+      "category": "cash_quality",
+      "claim_quote": "Every dollar of GAAP net income was more than backed by cash collected from customers.",
+      "claim_location": "Page 1: Earnings Release & Management Remarks",
+      "reality_summary": "Operating cash flow covers 2.00x of reported net income, confirming high earnings quality.",
+      "python_formula_used": "OCF (148.5) / Net Income (74.2) = 2.00x",
+      "analyst_explanation": "Operating cash flow covers 2.00x of reported net income, confirming high earnings quality.",
+      "simple_explanation": "Real cash coming in easily backs up the profits they announced.",
+      "confidence": "high",
+      "limitation_note": "Based on reported single-quarter cash flow statement figures."
+    },
+    {
+      "severity": "green",
+      "title": "Gross Margin Expanding",
+      "category": "margin",
+      "claim_quote": "Revenue rose 22.1% year-over-year to $486.0 million while GAAP gross margin expanded 190 basis points to 76.8% thanks to inference-cost optimization.",
+      "claim_location": "Page 1: Earnings Release & Management Remarks",
+      "reality_summary": "Recomputed gross margin shifted +1.89 pp (74.90% to 76.79%). Reported headline margin was 76.80%.",
+      "python_formula_used": "(373.2/486.0)*100 - (298.1/398.0)*100 = 76.79% - 74.90% = +1.89 pp",
+      "analyst_explanation": "Recomputed gross margin shifted +1.89 pp, closely tracking management's reported expansion.",
+      "simple_explanation": "Out of every 100 earned in sales, the company kept 76.8 after product costs.",
+      "confidence": "high",
+      "limitation_note": "Product mix changes in future quarters could impact sustainability."
+    },
+    {
+      "severity": "amber",
+      "title": "Heavy Stock-Based Compensation",
+      "category": "evasion",
+      "claim_quote": "One area investors rightly monitor is stock-based compensation, which was $88.5 million (18.2% of revenue) due to retained AI engineering talent.",
+      "claim_location": "Page 1: Earnings Release & Management Remarks",
+      "reality_summary": "Stock-based compensation consumes 18.2% of revenue. Non-GAAP profit may look far stronger than GAAP earnings once shareholder dilution is counted.",
+      "python_formula_used": "SBC (88.5) / Revenue (486.0) * 100 = 18.21%",
+      "analyst_explanation": "Stock-based compensation consumes 18.2% of revenue. Non-GAAP profit may look far stronger than GAAP earnings once shareholder dilution is counted.",
+      "simple_explanation": "The company pays employees heavily in company shares. That hides real salary cost from adjusted profit numbers.",
+      "confidence": "high",
+      "limitation_note": "Management has provided multi-year guidance to reduce SBC as a percentage of revenue by FY2028."
+    }
+  ],
+  "claims": [
+    {
+      "speaker": "Elena Vance",
+      "quote": "Q4 capped a disciplined execution year. Revenue rose 22.1% year-over-year to $486.0 million while GAAP gross margin expanded 190 basis points to 76.8% thanks to inference-cost optimization.",
+      "topic": "ai_growth",
+      "tone": "bullish",
+      "location": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "speaker": "Elena Vance",
+      "quote": "Our enterprise net dollar retention held at 118%, and we generated $148.5 million in operating cash flow\u2014demonstrating durable, self-funded growth.",
+      "topic": "cash_flow",
+      "tone": "bullish",
+      "location": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "speaker": "Thomas Reed",
+      "quote": "Every dollar of GAAP net income was more than backed by cash collected from customers. We ended the quarter with $1.24 billion in cash and reduced total debt by $50 million.",
+      "topic": "debt",
+      "tone": "bullish",
+      "location": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "speaker": "Thomas Reed",
+      "quote": "One area investors rightly monitor is stock-based compensation, which was $88.5 million (18.2% of revenue) due to retained AI engineering talent; we are targeting SBC below 15% of revenue by FY2028.",
+      "topic": "margins",
+      "tone": "cautious",
+      "location": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "speaker": "Thomas Reed",
+      "quote": "Fair question. SBC is a real economic expense via dilution\u2014we never ignore it. Our share buyback offset roughly 40% of FY2026 dilution, and we are explicitly guiding FY2027 SBC as a percent of revenue down by 150 to 200 basis points.",
+      "topic": "guidance",
+      "tone": "neutral",
+      "location": "Page 3: Earnings Call Q&A Excerpt"
+    }
+  ],
+  "debate": {
+    "bull_score": 88,
+    "bear_score": 35,
+    "verdict_analyst": "The bull case is supported by verified margin expansion, robust operating cash flow, and a net cash balance sheet, though bears correctly highlight elevated equity dilution.",
+    "verdict_simple": "The company is performing very well with strong cash generation and growing sales, but investors should keep an eye on employee stock pay diluting shares.",
+    "what_proves_bull_wrong": [
+      "Operating cash flow dropping below reported net income in subsequent quarters.",
+      "Reversal of gross margin expansion due to rising cloud infrastructure costs."
+    ],
+    "what_proves_bear_wrong": [
+      "SBC successfully scaling down below 15% of revenue ahead of target timelines.",
+      "Continued acceleration of deferred revenue and enterprise net dollar retention holding above 115%."
+    ],
+    "bull_points": [
+      {
+        "headline": "Accelerating Revenue and Margin Expansion",
+        "evidence": "Revenue grew 22.1% YoY to $486.0M while gross margin expanded to 76.8%.",
+        "supporting_metric": "Revenue +22.11%, Gross Margin +1.89 pp",
+        "simple_takeaway": "Sales are growing fast and they are keeping more profit from each sale."
+      },
+      {
+        "headline": "Exceptional Cash Generation",
+        "evidence": "Operating cash flow reached $148.5M, providing 2.00x coverage over net income.",
+        "supporting_metric": "OCF / Net Income = 2.00x",
+        "simple_takeaway": "The profit reported is backed by actual cash in the bank."
+      },
+      {
+        "headline": "Prudent Balance Sheet Deleveraging",
+        "evidence": "Total debt was reduced by $50M, leaving a net cash position of $890M.",
+        "supporting_metric": "Total Debt $350.0M, Cash $1240.0M",
+        "simple_takeaway": "The company has more cash than debt and is actively paying down liabilities."
+      }
+    ],
+    "bear_points": [
+      {
+        "headline": "High Shareholder Dilution from SBC",
+        "evidence": "Stock-based compensation reached $88.5M, representing 18.2% of total revenue.",
+        "supporting_metric": "SBC / Revenue = 18.21%",
+        "simple_takeaway": "A large portion of revenue is being consumed by employee stock compensation, diluting existing shareholders."
+      },
+      {
+        "headline": "Rising Accounts Receivable",
+        "evidence": "Accounts receivable grew to $194.0M, representing a 19.4% increase YoY.",
+        "supporting_metric": "Accounts Receivable delta = +19.38%",
+        "simple_takeaway": "Uncollected customer payments are rising alongside revenue growth."
+      },
+      {
+        "headline": "Long-Term Targets for Dilution Mitigation",
+        "evidence": "Management expects to lower SBC to under 15% only by FY2028, implying high dilution in the near term.",
+        "supporting_metric": "Target SBC <15% by FY2028",
+        "simple_takeaway": "Share dilution will remain a headquarter concern for several more years."
+      }
+    ]
+  },
+  "promise_audit": [
+    {
+      "promise": "Deliver Q4 revenue between $470M and $482M.",
+      "source_quarter": "Q3 FY2026",
+      "status": "missed",
+      "evidence": "Q4 actual revenue came in at $486.0 million, beating the guided range of $470M to $482M.",
+      "simple_explanation": "They guided for lower revenue, but actually brought in more sales than promised.",
+      "citation": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "promise": "Maintain GAAP gross margin above 75.0%.",
+      "source_quarter": "Q3 FY2026",
+      "status": "kept",
+      "evidence": "Q4 GAAP gross margin was reported at 76.8%, exceeding the 75.0% target.",
+      "simple_explanation": "They promised to keep gross margins above 75% and delivered 76.8%.",
+      "citation": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "promise": "Pay down at least $40M in debt during Q4.",
+      "source_quarter": "Q3 FY2026",
+      "status": "kept",
+      "evidence": "Total debt was reduced by $50.0 million from $400.0M to $350.0M.",
+      "simple_explanation": "They promised to pay down at least $40M in debt and paid down $50M.",
+      "citation": "Page 1: Earnings Release & Management Remarks"
+    },
+    {
+      "promise": "Generate Free Cash Flow exceeding $110M in Q4.",
+      "source_quarter": "Q3 FY2026",
+      "status": "kept",
+      "evidence": "Free cash flow for Q4 reached $124.0M, exceeding the $110M target.",
+      "simple_explanation": "They promised more than $110M in free cash flow and delivered $124M.",
+      "citation": "Page 1: Condensed Financial Statements"
+    }
+  ],
+  "grounding": {
+    "enabled": false,
+    "summary_analyst": "Search grounding unavailable for this call (ClientError).",
+    "summary_simple": "Could not check live web news right now; analysis continues using filing facts only.",
+    "peer_signals": [],
+    "sources": [],
+    "queries_used": [],
+    "limitation_note": "External web verification degraded gracefully \u2014 filing math remains verified."
+  },
+  "hedging_terms_detected": [
+    "disciplined execution",
+    "inference-cost optimization",
+    "retained AI engineering talent"
+  ],
+  "hedging_scorecard": {
+    "overall_hedging_score": 15,
+    "risk_label": "Direct & Specific",
+    "speaker_scores": [
+      {
+        "speaker": "Elena Vance",
+        "total_claims": 2,
+        "hedging_hits": 2,
+        "evasive_count": 0,
+        "defensive_count": 0,
+        "bullish_count": 2,
+        "cautious_count": 0,
+        "hedging_score": 14,
+        "matched_terms": [
+          "disciplined execution",
+          "inference-cost optimization"
+        ]
+      },
+      {
+        "speaker": "Thomas Reed",
+        "total_claims": 3,
+        "hedging_hits": 1,
+        "evasive_count": 0,
+        "defensive_count": 0,
+        "bullish_count": 1,
+        "cautious_count": 1,
+        "hedging_score": 7,
+        "matched_terms": [
+          "retained ai engineering talent"
+        ]
+      }
+    ],
+    "evasive_exchanges": [
+      {
+        "speaker": "Elena Vance",
+        "location": "Page 1: Earnings Release & Management Remarks",
+        "quote": "Q4 capped a disciplined execution year. Revenue rose 22.1% year-over-year to $486.0 million while GAAP gross margin expanded 190 basis points to 76.8% thanks to inference-cost optimization.",
+        "tone": "bullish",
+        "matched_terms": [
+          "disciplined execution",
+          "inference-cost optimization"
+        ],
+        "reason": "High concentration of hedging terms (2 detected)."
+      }
+    ],
+    "ceo_cfo_tone_gap": null,
+    "total_buzzword_hits": 3,
+    "analyst_summary": "Low hedging density (15/100); commentary appears relatively direct and metric-anchored.",
+    "simple_summary": "Management spoke fairly plainly and directly without dodging tough questions."
+  },
+  "data_limitations": [
+    "Analysis is restricted to single-quarter Q4 FY2026 reported figures and prior-quarter promises provided in the context.",
+    "External search grounding was unavailable, relying strictly on provided extracted executive claims and Python-verified metrics.",
+    "Non-GAAP adjustments and specific definitions for stock-based compensation exclusions rely on management disclosure."
+  ],
+  "pipeline_trace": [
+    {
+      "step": "1. Structured Extraction",
+      "tool": "Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 5280,
+      "status": "ok",
+      "detail": "Extracted 14 metrics, 5 claims, 4 promises.",
+      "tokens_in": 1345,
+      "tokens_out": 2624
+    },
+    {
+      "step": "2. Deterministic Math & Hedging Audit",
+      "tool": "Python Verifier + Hedging Analyzer",
+      "model": "deterministic-python",
+      "latency_ms": 4,
+      "status": "ok",
+      "detail": "Verified 14 metrics, 6 forensic checks (0 red, 1 amber), hedging score 15/100 (Direct & Specific).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "3. Google Search Grounding",
+      "tool": "Google Search Grounding",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 138,
+      "status": "fallback",
+      "detail": "Gracefully skipped (ClientError).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "4. Forensic Debate & Synthesis",
+      "tool": "Model Routing + Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 6000,
+      "status": "fallback",
+      "detail": "Fallback to gemini-3.5-flash-lite after gemini-2.5-pro error (ClientError) \u2192 Score 85/100 (Clean & Backed), 3 receipt cards, 4 promise audits.",
+      "tokens_in": 5250,
+      "tokens_out": 2301
+    },
+    {
+      "step": "5. Context Cache Setup",
+      "tool": "Gemini Context Caching",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 79,
+      "status": "skipped",
+      "detail": "Cache not created (ClientError); using standard context for Q&A.",
+      "tokens_in": null,
+      "tokens_out": null
+    }
+  ],
+  "cache_available": false,
+  "cache_name": null,
+  "cache_token_estimate": 3064,
+  "generated_at": "2026-12-28T06:36:46.831876+00:00",
+  "disclaimer": "KaiPo is an AI-assisted forensic research tool built for hackathon demonstration. It does not constitute financial, investment, legal, or trading advice."
+}

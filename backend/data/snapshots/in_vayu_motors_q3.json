@@ -1,0 +1,643 @@
+{
+  "analysis_id": "c894fd7d-9696-4cc0-8ed4-11cdf6369040",
+  "is_sample": true,
+  "sample_id": "in_vayu_motors_q3",
+  "is_fallback_snapshot": true,
+  "snapshot_saved_at": "2026-12-28T06:46:01.779507+00:00",
+  "company_name": "Vayu Electric Mobility Ltd.",
+  "ticker": "VAYUMOT.NS",
+  "market": "IN",
+  "currency": "INR",
+  "period": "Q3 FY26",
+  "kaipo_score": 45,
+  "verdict_label": "High Spin Risk",
+  "headline_analyst": "Topline growth and gross margin expansion mask rising debt, widening inventory/receivable divergences, and a short 3.9-quarter cash runway.",
+  "headline_simple": "Sales are up, but unpaid bills, piling unsold scooters, and a shrinking cash pile are creating serious financial stress.",
+  "executive_summary_analyst": "Vayu Electric Mobility Ltd. reported Q3 FY26 revenue of INR 1,842.0 Crore, representing 38% YoY growth, driven by S2 Urban scooter adoption and tier-2 dealership expansion. Gross margin expanded 50 bps YoY to 22.2%. Despite top-line momentum, the company posted an operating loss (EBIT) of INR -94.0 Crore and Net Loss of INR -132.4 Crore. Cash burn remains elevated with Reported Free Cash Flow at INR -285.0 Crore and total debt rising to INR 915.0 Crore. Management missed its prior guidance of achieving EBIT breakeven this quarter, shifting the target to Q1 FY27, citing subsidy timing shifts and component volatility.",
+  "executive_summary_simple": "Vayu made a lot more money this quarter, bringing in \u20b91,842 Crore (up 38% from last year) thanks to popular new scooters and more stores opening. However, the company is still losing money overall (losing \u20b9132 Crore this quarter) because it is spending heavily to build big new factories. They also used up a lot of cash and borrowed more money, and they missed their goal of breaking even on operating profits by this quarter.",
+  "metrics": [
+    {
+      "key": "revenue",
+      "label": "Revenue",
+      "current_value": 1842.0,
+      "prior_value": 1334.5,
+      "unit": "INR Cr",
+      "delta_abs": 507.5,
+      "delta_pct": 38.03,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((1842.0 - 1334.5) / |1334.5|) \u00d7 100 = +38.03%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "gross_profit",
+      "label": "Gross Profit",
+      "current_value": 408.9,
+      "prior_value": 289.6,
+      "unit": "INR Cr",
+      "delta_abs": 119.3,
+      "delta_pct": 41.19,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((408.9 - 289.6) / |289.6|) \u00d7 100 = +41.19%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "gross_margin_pct",
+      "label": "Gross Margin (%)",
+      "current_value": 22.2,
+      "prior_value": 21.7,
+      "unit": "%",
+      "delta_abs": 0.5,
+      "delta_pct": 0.5,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "(22.20% - 21.70%) = +0.50 pp",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "operating_income",
+      "label": "Operating Income (EBIT)",
+      "current_value": -94.0,
+      "prior_value": -128.5,
+      "unit": "INR Cr",
+      "delta_abs": 34.5,
+      "delta_pct": 26.85,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((-94.0 - -128.5) / |-128.5|) \u00d7 100 = +26.85%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "net_income",
+      "label": "Net Income (PAT)",
+      "current_value": -132.4,
+      "prior_value": -149.2,
+      "unit": "INR Cr",
+      "delta_abs": 16.8,
+      "delta_pct": 11.26,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((-132.4 - -149.2) / |-149.2|) \u00d7 100 = +11.26%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "eps",
+      "label": "Diluted EPS",
+      "current_value": -3.12,
+      "prior_value": -3.55,
+      "unit": "INR/share",
+      "delta_abs": 0.43,
+      "delta_pct": 12.11,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((-3.12 - -3.55) / |-3.55|) \u00d7 100 = +12.11%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "operating_cash_flow",
+      "label": "Operating Cash Flow",
+      "current_value": -68.0,
+      "prior_value": -112.0,
+      "unit": "INR Cr",
+      "delta_abs": 44.0,
+      "delta_pct": 39.29,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((-68.0 - -112.0) / |-112.0|) \u00d7 100 = +39.29%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "capex",
+      "label": "Capital Expenditures (CapEx)",
+      "current_value": 345.0,
+      "prior_value": 198.0,
+      "unit": "INR Cr",
+      "delta_abs": 147.0,
+      "delta_pct": 74.24,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((345.0 - 198.0) / |198.0|) \u00d7 100 = +74.24%",
+      "verified_by_python": true,
+      "signal": "neutral"
+    },
+    {
+      "key": "free_cash_flow",
+      "label": "Free Cash Flow (Reported)",
+      "current_value": -285.0,
+      "prior_value": -310.0,
+      "unit": "INR Cr",
+      "delta_abs": 25.0,
+      "delta_pct": 8.06,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((-285.0 - -310.0) / |-310.0|) \u00d7 100 = +8.06%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "inventory",
+      "label": "Inventory",
+      "current_value": 624.0,
+      "prior_value": 412.0,
+      "unit": "INR Cr",
+      "delta_abs": 212.0,
+      "delta_pct": 51.46,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((624.0 - 412.0) / |412.0|) \u00d7 100 = +51.46%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "accounts_receivable",
+      "label": "Accounts Receivable",
+      "current_value": 486.0,
+      "prior_value": 318.0,
+      "unit": "INR Cr",
+      "delta_abs": 168.0,
+      "delta_pct": 52.83,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((486.0 - 318.0) / |318.0|) \u00d7 100 = +52.83%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "cash_and_equivalents",
+      "label": "Cash & Cash Equivalents",
+      "current_value": 1120.0,
+      "prior_value": 1680.0,
+      "unit": "INR Cr",
+      "delta_abs": -560.0,
+      "delta_pct": -33.33,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((1120.0 - 1680.0) / |1680.0|) \u00d7 100 = -33.33%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "total_debt",
+      "label": "Total Debt",
+      "current_value": 915.0,
+      "prior_value": 640.0,
+      "unit": "INR Cr",
+      "delta_abs": 275.0,
+      "delta_pct": 42.97,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((915.0 - 640.0) / |640.0|) \u00d7 100 = +42.97%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "sbc",
+      "label": "Stock-Based Compensation (SBC)",
+      "current_value": 54.0,
+      "prior_value": 41.0,
+      "unit": "INR Cr",
+      "delta_abs": 13.0,
+      "delta_pct": 31.71,
+      "period_label": "Q3 FY26 vs Q3 FY25 (YoY)",
+      "source_section": "Standalone & Consolidated Summary",
+      "formula": "((54.0 - 41.0) / |41.0|) \u00d7 100 = +31.71%",
+      "verified_by_python": true,
+      "signal": "warning"
+    }
+  ],
+  "python_checks": [
+    {
+      "check_id": "inventory_divergence",
+      "title": "Inventory Piling Up Faster Than Sales",
+      "severity": "amber",
+      "metric_summary": "Inventory +51.5% vs Revenue +38.0% (+13.4 pp spread)",
+      "formula": "Inventory \u0394 (+51.46%) - Revenue \u0394 (+38.03%) = +13.43 pp",
+      "simple_note": "Unsold stock grew 13.4 percentage points faster than actual sales. That often means products aren't moving as fast as management hopes.",
+      "analyst_note": "Inventory expansion outpaced top-line revenue growth by 13.4 pp, creating risk of markdowns, write-downs, or channel stuffing.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "receivables_divergence",
+      "title": "Uncollected Bills Growing Faster Than Revenue",
+      "severity": "amber",
+      "metric_summary": "Receivables +52.8% vs Revenue +38.0% (+14.8 pp spread)",
+      "formula": "Receivables \u0394 (+52.83%) - Revenue \u0394 (+38.03%) = +14.80 pp",
+      "simple_note": "Customers owe the company way more unpaid bills than sales grew. They booked the sale on paper, but haven't collected the cash yet.",
+      "analyst_note": "Accounts receivable growth materially exceeded revenue growth, signaling slower collections, looser credit terms, or aggressive revenue pull-forward.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "gross_margin_verify",
+      "title": "Gross Margin Holding Steady",
+      "severity": "green",
+      "metric_summary": "22.20% vs 21.70% (+0.50 pp)",
+      "formula": "(408.9/1842.0)\u00d7100 - (289.6/1334.5)\u00d7100 = 22.20% - 21.70% = +0.50 pp",
+      "simple_note": "Out of every 100 earned in sales, the company kept 22.2 after product costs (down/up +0.5 points from 21.7).",
+      "analyst_note": "Recomputed gross margin shifted +0.50 pp (21.70% \u2192 22.20%). Reported headline margin was 22.20%.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "fcf_reconciliation",
+      "title": "Free Cash Flow Adjustment Gap",
+      "severity": "amber",
+      "metric_summary": "Computed -413.00 INR Cr vs Reported -285.00 INR Cr",
+      "formula": "OCF (-68.0) - |CapEx| (345.0) = -413.0 INR Cr | Reported FCF: -285.0 (diff: +128.00)",
+      "simple_note": "The company's advertised 'free cash' number doesn't match the basic formula (cash in minus spending on equipment). Worth reading the fine print.",
+      "analyst_note": "Reported FCF deviates from standard (OCF \u2212 CapEx). Check footnotes for non-GAAP exclusions, lease adjustments, or one-off capital items.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "debt_surge",
+      "title": "Rising Debt Load",
+      "severity": "red",
+      "metric_summary": "Total Debt +43.0% (640.0 \u2192 915.0 INR Cr)",
+      "formula": "((915.0 - 640.0) / |640.0|) \u00d7 100 = +42.97%",
+      "simple_note": "Total borrowing jumped by 43.0%\u2014meaning more future profit must pay interest.",
+      "analyst_note": "Leverage increased materially, elevating interest-expense sensitivity and balance-sheet risk.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "operating_margin_verify",
+      "title": "Operating Margin Expanding",
+      "severity": "green",
+      "metric_summary": "-5.10% vs -9.63% (+4.53 pp)",
+      "formula": "(-94.0/1842.0)\u00d7100 - (-128.5/1334.5)\u00d7100 = -5.10% - -9.63% = +4.53 pp",
+      "simple_note": "After paying day-to-day running costs, the company kept -5.1 out of every 100 in sales (+4.5 points vs last year).",
+      "analyst_note": "Operating margin moved +4.53 pp (-9.63% \u2192 -5.10%), reflecting core profitability after SG&A and R&D expenses.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "debt_to_cash_ratio",
+      "title": "Net Cash Balance Sheet",
+      "severity": "green",
+      "metric_summary": "Debt / Cash = 0.82x",
+      "formula": "Debt (915.0) / Cash (1120.0) = 0.82x | Net Debt: -205.00 INR Cr",
+      "simple_note": "The company has more cash in the bank than total debt (0.82x).",
+      "analyst_note": "Cash comfortably exceeds debt (0.82x debt-to-cash; net cash 205.0 INR Cr).",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "cash_runway",
+      "title": "Estimated Cash Runway at Current Burn",
+      "severity": "red",
+      "metric_summary": "~3.9 quarters (1.0 yrs)",
+      "formula": "Cash (1120.0) / |Quarterly FCF| (285.0) = 3.9 quarters",
+      "simple_note": "If the company keeps burning cash at this exact pace, its bank balance lasts about 3.9 quarters (~1.0 years).",
+      "analyst_note": "At the current quarterly cash burn of 285.0 INR Cr, existing cash covers approximately 3.9 quarters before external financing or burn reduction is needed.",
+      "verified_by_python": true
+    }
+  ],
+  "flags": [
+    {
+      "severity": "amber",
+      "title": "Inventory Piling Up Faster Than Sales",
+      "category": "working_capital",
+      "claim_quote": "Vayu delivered blockbuster topline momentum this quarter with 38% year-on-year revenue expansion driven by our new S2 Urban scooter and strong tier-2 city dealership additions.",
+      "claim_location": "Page 1: Investor Update & Management Commentary",
+      "reality_summary": "Inventory grew 51.5% while revenue grew 38.0%, resulting in a 13.4 percentage point spread.",
+      "python_formula_used": "Inventory \u0394 (+51.46%) - Revenue \u0394 (+38.03%) = +13.43 pp",
+      "analyst_explanation": "Inventory expansion outpaced top-line revenue growth by 13.4 pp, creating risk of markdowns, write-downs, or channel stuffing.",
+      "simple_explanation": "Unsold stock grew much faster than actual sales. That often means products are sitting in warehouses instead of moving out the door.",
+      "confidence": "high",
+      "limitation_note": "Based solely on reported balance sheet inventory vs revenue figures for Q3 FY26."
+    },
+    {
+      "severity": "amber",
+      "title": "Uncollected Bills Growing Faster Than Revenue",
+      "category": "cash_quality",
+      "claim_quote": "Our dealer network is thriving with enthusiastic footfalls. We are seeing disciplined demand across southern and western markets, and any receivable build is simply part of our scaling playbook in a dynamic environment.",
+      "claim_location": "Page 3: Concall Q&A Excerpt",
+      "reality_summary": "Accounts receivable grew 52.8% year-on-year, outpacing revenue growth of 38.0% by 14.8 percentage points.",
+      "python_formula_used": "Receivables \u0394 (+52.83%) - Revenue \u0394 (+38.03%) = +14.80 pp",
+      "analyst_explanation": "Accounts receivable growth materially exceeded revenue growth, signaling slower collections, looser credit terms, or aggressive revenue pull-forward.",
+      "simple_explanation": "Customers owe the company way more unpaid bills than sales grew. They booked the sale on paper, but haven't collected the cash yet.",
+      "confidence": "high",
+      "limitation_note": "Single quarter comparison; long-term collection aging schedule not provided in snippets."
+    },
+    {
+      "severity": "red",
+      "title": "Rising Debt Load",
+      "category": "debt",
+      "claim_quote": "We continue to invest aggressively in our Tamil Nadu gigafactory Phase 2.",
+      "claim_location": "Page 1: Investor Update & Management Commentary",
+      "reality_summary": "Total debt surged by 42.97% year-on-year from 640.0 INR Cr to 915.0 INR Cr.",
+      "python_formula_used": "((915.0 - 640.0) / |640.0|) \u00d7 100 = +42.97%",
+      "analyst_explanation": "Leverage increased materially, elevating interest-expense sensitivity and balance-sheet risk to fund heavy capital expenditures.",
+      "simple_explanation": "Total borrowing jumped by 43%, meaning more future profits will have to go toward paying interest.",
+      "confidence": "high",
+      "limitation_note": "Breakdown between short-term debt and long-term debt not detailed in primary extracted metrics."
+    },
+    {
+      "severity": "red",
+      "title": "Estimated Cash Runway at Current Burn",
+      "category": "cash_quality",
+      "claim_quote": "We continue to invest aggressively in our Tamil Nadu gigafactory Phase 2.",
+      "claim_location": "Page 1: Investor Update & Management Commentary",
+      "reality_summary": "At the current quarterly free cash burn of 285.0 INR Cr against 1,120.0 INR Cr in cash, runway is approximately 3.9 quarters (~1.0 years).",
+      "python_formula_used": "Cash (1120.0) / |Quarterly FCF| (285.0) = 3.9 quarters",
+      "analyst_explanation": "At the current quarterly cash burn of 285.0 INR Cr, existing cash covers approximately 3.9 quarters before external financing or burn reduction is needed.",
+      "simple_explanation": "If the company keeps spending cash at this exact pace, its bank balance will run dry in about one year unless it raises more money or cuts costs.",
+      "confidence": "high",
+      "limitation_note": "Assumes constant cash burn rate matching Q3 levels and ignores potential credit facility draws."
+    },
+    {
+      "severity": "green",
+      "title": "Gross Margin Holding Steady",
+      "category": "margin",
+      "claim_quote": "Vayu delivered blockbuster topline momentum this quarter with 38% year-on-year revenue expansion driven by our new S2 Urban scooter...",
+      "claim_location": "Page 1: Investor Update & Management Commentary",
+      "reality_summary": "Gross margin improved slightly by +0.50 pp from 21.70% to 22.20%.",
+      "python_formula_used": "(408.9/1842.0)\u00d7100 - (289.6/1334.5)\u00d7100 = 22.20% - 21.70% = +0.50 pp",
+      "analyst_explanation": "Recomputed gross margin shifted +0.50 pp (21.70% \u2192 22.20%), verifying that product-level profitability held despite pricing volatility.",
+      "simple_explanation": "Out of every 100 earned in sales, the company kept 22.2 after product costs, a slight improvement from last year.",
+      "confidence": "high",
+      "limitation_note": "Does not account for warranty provisions or hidden product rebates included in cost of goods sold."
+    }
+  ],
+  "claims": [
+    {
+      "speaker": "Arjun Kulkarni",
+      "quote": "Vayu delivered blockbuster topline momentum this quarter with 38% year-on-year revenue expansion driven by our new S2 Urban scooter and strong tier-2 city dealership additions.",
+      "topic": "ai_growth",
+      "tone": "bullish",
+      "location": "Page 1: Investor Update & Management Commentary"
+    },
+    {
+      "speaker": "Meera Nair",
+      "quote": "Consolidated revenue stood at \u20b91,842.0 Crore versus \u20b91,334.5 Crore in Q3 FY25. We continue to invest aggressively in our Tamil Nadu gigafactory Phase 2.",
+      "topic": "cash_flow",
+      "tone": "neutral",
+      "location": "Page 1: Investor Update & Management Commentary"
+    },
+    {
+      "speaker": "Meera Nair",
+      "quote": "Look, subsidy timing shifts and lithium-cell pricing volatility created transient headwinds outside our control. We remain directionally encouraged and now expect operational breakeven to be achieved around Q1 FY27, subject to regulatory visibility.",
+      "topic": "guidance",
+      "tone": "evasive",
+      "location": "Page 3: Concall Q&A Excerpt"
+    },
+    {
+      "speaker": "Arjun Kulkarni",
+      "quote": "Our dealer network is thriving with enthusiastic footfalls. We are seeing disciplined demand across southern and western markets, and any receivable build is simply part of our scaling playbook in a dynamic environment.",
+      "topic": "demand",
+      "tone": "bullish",
+      "location": "Page 3: Concall Q&A Excerpt"
+    }
+  ],
+  "debate": {
+    "bull_score": 60,
+    "bear_score": 75,
+    "verdict_analyst": "While top-line expansion and gross margin resilience show solid product demand for the S2 Urban scooter, aggressive cash burn, rising debt, and widening working capital divergences pose severe medium-term liquidity risks.",
+    "verdict_simple": "Sales are growing fast and margins are holding up nicely, but the company is burning through cash and borrowing heavily to fund its factories.",
+    "what_proves_bull_wrong": [
+      "Continuation of negative free cash flow forcing emergency equity dilution or high-interest debt restructuring.",
+      "A sharp drop in subsequent quarter revenue growth rates as dealer inventory channels become completely saturated."
+    ],
+    "what_proves_bear_wrong": [
+      "Operating breakeven achieved significantly ahead of guidance due to rapid scaling of the Tamil Nadu gigafactory Phase 2.",
+      "A sudden, drastic improvement in cash collection cycles that stabilizes accounts receivable and eliminates the cash burn threat."
+    ],
+    "bull_points": [
+      {
+        "headline": "Robust Topline Revenue Expansion",
+        "evidence": "Consolidated revenue expanded by 38.03% year-on-year from 1,334.5 INR Cr to 1,842.0 INR Cr.",
+        "supporting_metric": "Revenue +38.03% YoY (1,842.0 INR Cr vs 1,334.5 INR Cr)",
+        "simple_takeaway": "Sales grew by over 38% compared to last year, driven by strong customer demand for new scooters."
+      },
+      {
+        "headline": "Resilient and Expanding Gross Margins",
+        "evidence": "Gross margin expanded by 0.50 percentage points to reach 22.20% from 21.70% prior.",
+        "supporting_metric": "Gross Margin 22.20% (+0.50 pp YoY)",
+        "simple_takeaway": "Despite supply chain and pricing challenges, the company kept slightly more profit per product sold than last year."
+      },
+      {
+        "headline": "Core Operating Efficiency Improvement",
+        "evidence": "Operating margin improved by 4.53 percentage points from -9.63% to -5.10% as EBIT losses narrowed.",
+        "supporting_metric": "Operating Income -94.0 INR Cr vs -128.5 INR Cr prior",
+        "simple_takeaway": "Day-to-day operating losses are shrinking relative to overall sales volume."
+      }
+    ],
+    "bear_points": [
+      {
+        "headline": "Alarming Cash Runway Limitation",
+        "evidence": "With cash reserves dropping 33.3% to 1,120.0 INR Cr and quarterly cash burn sitting at 285.0 INR Cr, runway is limited to ~3.9 quarters.",
+        "supporting_metric": "Cash Runway ~3.9 quarters (1,120.0 INR Cr cash / 285.0 INR Cr quarterly FCF burn)",
+        "simple_takeaway": "The company has roughly one year of cash left at the current spending pace before needing outside money."
+      },
+      {
+        "headline": "Aggressive Accumulation of Debt",
+        "evidence": "Total debt escalated by 42.97% year-on-year from 640.0 INR Cr to 915.0 INR Cr to fund capital expenditures.",
+        "supporting_metric": "Total Debt +42.97% YoY (915.0 INR Cr vs 640.0 INR Cr)",
+        "simple_takeaway": "Borrowings jumped sharply by 43%, increasing future financial strain from interest payments."
+      },
+      {
+        "headline": "Working Capital Divergence Risks",
+        "evidence": "Inventory (+51.5%) and accounts receivable (+52.8%) are growing significantly faster than revenue (+38.0%), signaling potential collection risks.",
+        "supporting_metric": "Inventory spread +13.4 pp; Receivables spread +14.8 pp vs Revenue growth",
+        "simple_takeaway": "Unsold goods and unpaid customer bills are piling up much faster than actual incoming cash."
+      }
+    ]
+  },
+  "promise_audit": [
+    {
+      "promise": "Reach consolidated EBIT breakeven in Q3 FY26.",
+      "source_quarter": "Q2 FY26",
+      "status": "missed",
+      "evidence": "Operating income (EBIT) for Q3 FY26 was reported at -94.0 INR Cr, failing to achieve zero or positive operating income.",
+      "simple_explanation": "Management promised to stop losing money on core operations this quarter, but they still posted an operating loss of 94 Crore rupees.",
+      "citation": "Page 1: Standalone & Consolidated Summary"
+    },
+    {
+      "promise": "Expand gross margin above 21.5% through local battery pack assembly.",
+      "source_quarter": "Q2 FY26",
+      "status": "kept",
+      "evidence": "Q3 FY26 gross margin reached 22.20%, successfully exceeding the 21.5% target.",
+      "simple_explanation": "Management hit their goal to push gross profit margins above 21.5%, achieving 22.2% this quarter.",
+      "citation": "Page 1: Standalone & Consolidated Summary"
+    },
+    {
+      "promise": "Grow quarterly revenue past \u20b91,750 Crore in Q3 FY26.",
+      "source_quarter": "Q2 FY26",
+      "status": "kept",
+      "evidence": "Q3 FY26 consolidated revenue reached 1,842.0 INR Cr, exceeding the 1,750 Crore threshold.",
+      "simple_explanation": "Management promised quarterly sales of over 1,750 Crore rupees and delivered 1,842 Crore rupees.",
+      "citation": "Page 1: Standalone & Consolidated Summary"
+    },
+    {
+      "promise": "Fund Phase-2 CapEx without increasing gross debt above \u20b9750 Crore.",
+      "source_quarter": "Q2 FY26",
+      "status": "missed",
+      "evidence": "Total debt for Q3 FY26 stood at 915.0 INR Cr, significantly breaching the 750 Crore ceiling.",
+      "simple_explanation": "Management promised not to let total debt rise above 750 Crore rupees, but total debt reached 915 Crore rupees.",
+      "citation": "Page 1: Standalone & Consolidated Summary"
+    }
+  ],
+  "grounding": {
+    "enabled": false,
+    "summary_analyst": "Search grounding unavailable for this call (ClientError).",
+    "summary_simple": "Could not check live web news right now; analysis continues using filing facts only.",
+    "peer_signals": [],
+    "sources": [],
+    "queries_used": [],
+    "limitation_note": "External web verification degraded gracefully \u2014 filing math remains verified."
+  },
+  "hedging_terms_detected": [
+    "transient headwinds",
+    "dynamic environment",
+    "timing shift",
+    "subject to regulatory visibility"
+  ],
+  "hedging_scorecard": {
+    "overall_hedging_score": 62,
+    "risk_label": "High Hedging",
+    "speaker_scores": [
+      {
+        "speaker": "Meera Nair",
+        "total_claims": 2,
+        "hedging_hits": 11,
+        "evasive_count": 1,
+        "defensive_count": 0,
+        "bullish_count": 0,
+        "cautious_count": 0,
+        "hedging_score": 91,
+        "matched_terms": [
+          "timing shift",
+          "timing shifts",
+          "transient",
+          "headwind",
+          "headwinds",
+          "directionally",
+          "subject to",
+          "visibility"
+        ]
+      },
+      {
+        "speaker": "Arjun Kulkarni",
+        "total_claims": 2,
+        "hedging_hits": 2,
+        "evasive_count": 0,
+        "defensive_count": 0,
+        "bullish_count": 2,
+        "cautious_count": 0,
+        "hedging_score": 14,
+        "matched_terms": [
+          "dynamic environment",
+          "scaling playbook"
+        ]
+      }
+    ],
+    "evasive_exchanges": [
+      {
+        "speaker": "Arjun Kulkarni",
+        "location": "Page 3: Concall Q&A Excerpt",
+        "quote": "Our dealer network is thriving with enthusiastic footfalls. We are seeing disciplined demand across southern and western markets, and any receivable build is simply part of our scaling playbook in a dynamic environment.",
+        "tone": "bullish",
+        "matched_terms": [
+          "dynamic environment",
+          "scaling playbook"
+        ],
+        "reason": "High concentration of hedging terms (2 detected)."
+      },
+      {
+        "speaker": "Meera Nair",
+        "location": "Page 3: Concall Q&A Excerpt",
+        "quote": "Look, subsidy timing shifts and lithium-cell pricing volatility created transient headwinds outside our control. We remain directionally encouraged and now expect operational breakeven to be achieved around Q1 FY27, subject to regulatory visibility.",
+        "tone": "evasive",
+        "matched_terms": [
+          "timing shift",
+          "timing shifts",
+          "transient",
+          "headwind",
+          "headwinds",
+          "directionally"
+        ],
+        "reason": "Shifts responsibility to external factors."
+      }
+    ],
+    "ceo_cfo_tone_gap": null,
+    "total_buzzword_hits": 16,
+    "analyst_summary": "Elevated hedging score (62/100) across 2 speaker(s) with 2 flagged defensive/evasive exchange(s). Cross-check Q&A omissions against footnotes.",
+    "simple_summary": "Executives used lots of vague, dodging phrases (16 buzzword signals and 2 evasive answer(s)). Read their promises carefully."
+  },
+  "data_limitations": [
+    "Analysis is restricted to a single-quarter comparison window (Q3 FY26 vs Q3 FY25 YoY).",
+    "Footnote details regarding non-GAAP free cash flow reconciliation adjustments were unavailable in the text snippets.",
+    "Granular breakdown of short-term versus long-term debt instruments was not provided in the primary metrics.",
+    "External search grounding was unavailable due to a client error, limiting real-time industry peer cross-checks."
+  ],
+  "pipeline_trace": [
+    {
+      "step": "1. Structured Extraction",
+      "tool": "Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 4960,
+      "status": "ok",
+      "detail": "Extracted 14 metrics, 4 claims, 4 promises.",
+      "tokens_in": 1493,
+      "tokens_out": 2504
+    },
+    {
+      "step": "2. Deterministic Math & Hedging Audit",
+      "tool": "Python Verifier + Hedging Analyzer",
+      "model": "deterministic-python",
+      "latency_ms": 1,
+      "status": "ok",
+      "detail": "Verified 14 metrics, 8 forensic checks (2 red, 3 amber), hedging score 62/100 (High Hedging).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "3. Google Search Grounding",
+      "tool": "Google Search Grounding",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 84,
+      "status": "fallback",
+      "detail": "Gracefully skipped (ClientError).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "4. Forensic Debate & Synthesis",
+      "tool": "Model Routing + Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 8317,
+      "status": "fallback",
+      "detail": "Fallback to gemini-3.5-flash-lite after gemini-2.5-pro error (ClientError) \u2192 Score 45/100 (High Spin Risk), 5 receipt cards, 4 promise audits.",
+      "tokens_in": 5588,
+      "tokens_out": 3183
+    },
+    {
+      "step": "5. Context Cache Setup",
+      "tool": "Gemini Context Caching",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 68,
+      "status": "skipped",
+      "detail": "Cache not created (ClientError); using standard context for Q&A.",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "Offline Fallback Snapshot",
+      "tool": "Verified Local Snapshot",
+      "model": "cached-snapshot",
+      "latency_ms": 1,
+      "status": "fallback",
+      "detail": "Served saved verified snapshot (ClientError). Re-run online when connectivity/quota returns.",
+      "tokens_in": null,
+      "tokens_out": null
+    }
+  ],
+  "cache_available": false,
+  "cache_name": null,
+  "cache_token_estimate": 3591,
+  "generated_at": "2026-12-28T06:36:30.998584+00:00",
+  "disclaimer": "KaiPo is an AI-assisted forensic research tool built for hackathon demonstration. It does not constitute financial, investment, legal, or trading advice."
+}

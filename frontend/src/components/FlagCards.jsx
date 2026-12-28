@@ -1,14 +1,46 @@
+import { useState } from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, Quote } from 'lucide-react';
 
 export default function FlagCards({ flags, simpleMode }) {
+  const [filter, setFilter] = useState('all');
+
+  const counts = {
+    all: flags.length,
+    red: flags.filter((f) => f.severity === 'red').length,
+    amber: flags.filter((f) => f.severity === 'amber').length,
+    green: flags.filter((f) => f.severity === 'green').length,
+  };
+
+  const visible = filter === 'all' ? flags : flags.filter((f) => f.severity === filter);
+
   return (
     <div style={{ marginTop: 26 }}>
-      <h3 className="section-title">
-        <Quote size={16} color="#a5b4fc" />
-        Claim vs. Reality Receipt Cards ({flags.length})
-      </h3>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
+        <h3 className="section-title" style={{ margin: 0 }}>
+          <Quote size={16} color="#a5b4fc" />
+          Claim vs. Reality Receipt Cards ({visible.length}/{flags.length})
+        </h3>
+        <div className="row" style={{ gap: 6 }}>
+          {[
+            ['all', `All (${counts.all})`, 'tag-indigo'],
+            ['red', `Red (${counts.red})`, 'tag-red'],
+            ['amber', `Amber (${counts.amber})`, 'tag-amber'],
+            ['green', `Green (${counts.green})`, 'tag-green'],
+          ].map(([key, label, activeCls]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`tag ${filter === key ? activeCls : 'tag-neutral'}`}
+              style={{ cursor: 'pointer', background: filter === key ? undefined : 'transparent' }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="flags-grid">
-        {flags.map((f, idx) => {
+        {visible.map((f, idx) => {
           const Icon =
             f.severity === 'red'
               ? AlertOctagon

@@ -18,6 +18,7 @@ export default function InputStage({
   setEnableSearch,
   onRunSample,
   onRunUpload,
+  onRunSecUrl,
   health,
 }) {
   const [filingFile, setFilingFile] = useState(null);
@@ -271,11 +272,8 @@ export default function InputStage({
               {lookupResult.latest_filings?.length > 0 && (
                 <div style={{ display: 'grid', gap: 6 }}>
                   {lookupResult.latest_filings.map((f) => (
-                    <a
+                    <div
                       key={f.accession}
-                      href={f.url}
-                      target="_blank"
-                      rel="noreferrer"
                       className="row xs"
                       style={{
                         justifyContent: 'space-between',
@@ -283,13 +281,35 @@ export default function InputStage({
                         borderRadius: 6,
                         background: 'rgba(7,11,20,0.65)',
                         border: '1px solid var(--border)',
+                        gap: 8,
                       }}
                     >
-                      <span className="mono">
-                        <strong>{f.form}</strong> · {f.filing_date}
-                      </span>
-                      <ExternalLink size={12} />
-                    </a>
+                      <a
+                        href={f.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mono"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                      >
+                        <strong>{f.form}</strong> · {f.filing_date} <ExternalLink size={11} />
+                      </a>
+                      {onRunSecUrl && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ padding: '3px 8px', fontSize: '0.7rem' }}
+                          onClick={() =>
+                            onRunSecUrl({
+                              url: f.url,
+                              ticker: lookupResult.ticker,
+                              enable_search: enableSearch,
+                            })
+                          }
+                        >
+                          <Sparkles size={11} color="#a5b4fc" /> Analyze Direct
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

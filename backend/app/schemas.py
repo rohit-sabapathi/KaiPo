@@ -155,6 +155,65 @@ class GroundingResult(BaseModel):
     limitation_note: str = ""
 
 
+class SpeakerHedgingScore(BaseModel):
+    speaker: str
+    total_claims: int
+    hedging_hits: int
+    evasive_count: int
+    defensive_count: int
+    bullish_count: int
+    cautious_count: int
+    hedging_score: int = Field(ge=0, le=100)
+    matched_terms: list[str] = Field(default_factory=list)
+
+
+class EvasiveExchange(BaseModel):
+    speaker: str
+    location: str
+    quote: str
+    tone: str
+    matched_terms: list[str] = Field(default_factory=list)
+    reason: str
+
+
+class HedgingScorecard(BaseModel):
+    overall_hedging_score: int = Field(ge=0, le=100)
+    risk_label: Literal["Direct & Specific", "Moderate Spin", "High Hedging"]
+    speaker_scores: list[SpeakerHedgingScore] = Field(default_factory=list)
+    evasive_exchanges: list[EvasiveExchange] = Field(default_factory=list)
+    ceo_cfo_tone_gap: Optional[str] = None
+    total_buzzword_hits: int = 0
+    analyst_summary: str
+    simple_summary: str
+
+
+class DebateLine(BaseModel):
+    speaker: Literal["Bull", "Bear", "Arbiter"]
+    text: str
+
+
+class DebateScriptPayload(BaseModel):
+    title: str
+    lines: list[DebateLine]
+
+
+class VoiceDebateRequest(BaseModel):
+    analysis_id: str
+    use_tts: bool = True
+
+
+class VoiceDebateResponse(BaseModel):
+    analysis_id: str
+    title: str
+    lines: list[DebateLine]
+    audio_base64: Optional[str] = None
+    audio_mime: str = "audio/wav"
+    tts_status: Literal["gemini_tts", "script_only"]
+    tts_model: Optional[str] = None
+    note: str
+    pipeline_trace: list[PipelineStep] = Field(default_factory=list)
+
+
 class AnalysisResponse(BaseModel):
     analysis_id: str
     is_sample: bool = False
@@ -180,6 +239,7 @@ class AnalysisResponse(BaseModel):
     promise_audit: list[PromiseAuditItem]
     grounding: GroundingResult
     hedging_terms_detected: list[str]
+    hedging_scorecard: Optional[HedgingScorecard] = None
     data_limitations: list[str]
     pipeline_trace: list[PipelineStep]
     cache_available: bool = False

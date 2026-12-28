@@ -734,3 +734,52 @@ a:hover {
 .dim { color: var(--text-dim); }
 .small { font-size: 0.8rem; }
 .xs { font-size: 0.72rem; }
+
+/* Subtle Reveal Animation */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card,
+.flag-card,
+.verdict-hero {
+  animation: fadeUp 0.28s ease both;
+}
+
+/* Clean Print / PDF Memo Export */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print,
+  .drawer-backdrop {
+    display: none !important;
+  }
+  .card,
+  .card-subtle,
+  .flag-card,
+  .metric-card,
+  .guardrails {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .muted,
+  .dim {
+    color: #475569 !important;
+  }
+  .formula-box {
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+  }
+}

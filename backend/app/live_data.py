@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
+from typing import Optional
 from urllib.parse import urlparse
 
 import httpx
@@ -44,34 +45,174 @@ class _HtmlTextExtractor(HTMLParser):
         return raw.strip()
 
 
-async def fetch_sec_filing_text(url: str, max_chars: int = 160_000) -> str:
-    """Safely download and convert an official SEC EDGAR filing HTML/TXT into clean text."""
+async def _resolve_cik(ticker: str) -> Optional[tuple[str, str]]:
+    clean = ticker.strip().upper()
+    if clean in _cik_cache:
+        return _cik_cache[clean]
+    headers = {
+        "User-Agent": SEC_USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=10.0), headers=headers) as client:
+        resp = await client.get(SEC_TICKERS_URL)
+        resp.raise_for_status()
+        data = resp.json()
+        for entry in data.values():
+            t = str(entry.get("ticker", "")).upper()
+            cik = str(entry.get("cik_str", "")).zfill(10)
+            title = str(entry.get("title", ""))
+            if t:
+                _cik_cache[t] = (cik, title)
+    return _cik_cache.get(clean)
+
+
+async def fetch_sec_xbrl_summary(ticker: str) -> str:
+    """
+    Lightweight fallback: pull real audited GAAP facts directly from SEC EDGAR's
+    official XBRL companyfacts JSON API (fast, tiny, never hits 20 MB HTML timeouts).
+    """
+    resolved = await _resolve_cik(ticker)
+    if not resolved:
+        raise ValueError(f"Could not resolve SEC CIK for ticker '{ticker}'.")
+    cik, company_name = resolved
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+    headers = {
+        "User-Agent": SEC_USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=10.0), headers=headers) as client:
+        resp = await client.get(url)
+        resp.raise_for_status()
+        facts_json = resp.json()
+
+    us_gaap = facts_json.get("facts", {}).get("us-gaap", {})
+    tag_map = [
+        ("Revenue", ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"], "USD M", 1e6),
+        ("Gross Profit", ["GrossProfit"], "USD M", 1e6),
+        ("Operating Income", ["OperatingIncomeLoss"], "USD M", 1e6),
+        ("Net Income", ["NetIncomeLoss"], "USD M", 1e6),
+        ("Operating Cash Flow", ["NetCashProvidedByUsedInOperatingActivities"], "USD M", 1e6),
+        ("CapEx", ["PaymentsToAcquirePropertyPlantAndEquipment"], "USD M", 1e6),
+        ("Inventory", ["InventoryNet"], "USD M", 1e6),
+        ("Accounts Receivable", ["AccountsReceivableNetCurrent"], "USD M", 1e6),
+        ("Cash & Equivalents", ["CashAndCashEquivalentsAtCarryingValue"], "USD M", 1e6),
+        ("Total Debt", ["LongTermDebt", "LongTermDebtNoncurrent"], "USD M", 1e6),
+        ("Stock-Based Compensation", ["ShareBasedCompensation"], "USD M", 1e6),
+        ("Diluted EPS", ["EarningsPerShareDiluted"], "USD/share", 1.0),
+    ]
+
+    rows: list[str] = []
+    latest_period = "Latest Reported"
+    for label, tags, unit, divisor in tag_map:
+        unit_key = "USD/shares" if unit == "USD/share" else "USD"
+        picked: list[dict] = []
+        for tag in tags:
+            entries = us_gaap.get(tag, {}).get("units", {}).get(unit_key, [])
+            # Prefer 10-K / 10-Q entries sorted newest first
+            filtered = [e for e in entries if e.get("form") in {"10-K", "10-Q"} and e.get("val") is not None]
+            if filtered:
+                # Deduplicate by end date keeping newest filing
+                by_end: dict[str, dict] = {}
+                for e in filtered:
+                    end = str(e.get("end", ""))
+                    if end and (end not in by_end or str(e.get("filed", "")) >= str(by_end[end].get("filed", ""))):
+                        by_end[end] = e
+                picked = sorted(by_end.values(), key=lambda x: x.get("end", ""), reverse=True)
+                break
+        if len(picked) >= 1:
+            curr = picked[0]
+            curr_val = round(float(curr["val"]) / divisor, 2)
+            curr_end = curr.get("end", "")
+            curr_form = curr.get("form", "")
+            if latest_period == "Latest Reported" and curr_end:
+                latest_period = f"{curr_form} ended {curr_end}"
+            if len(picked) >= 2:
+                prev = picked[1]
+                prev_val = round(float(prev["val"]) / divisor, 2)
+                rows.append(f"{label} ({curr_end} vs {prev.get('end', '')}) | {curr_val} | {prev_val} | {unit}")
+            else:
+                rows.append(f"{label} ({curr_end}) | {curr_val} | N/A | {unit}")
+
+    if not rows:
+        raise ValueError(f"No usable US-GAAP XBRL metrics found for {ticker}.")
+
+    table = "\n".join(rows)
+    return (
+        f"[OFFICIAL SEC EDGAR XBRL COMPANYFACTS FALLBACK]\n"
+        f"COMPANY: {company_name}\n"
+        f"TICKER: {ticker.upper()} (US | CIK {cik})\n"
+        f"PERIOD: {latest_period}\n"
+        f"NOTE: Raw filing HTML was unavailable or blocked; loaded official audited SEC XBRL facts directly.\n\n"
+        f"=== LINE ITEM | CURRENT | PRIOR | UNIT ===\n{table}\n\n"
+        f"Note to analyst: No CEO/CFO narrative transcript is included in XBRL-only facts, "
+        f"so focus forensic flags strictly on verified financial trends and clearly note the missing narrative in limitations."
+    )
+
+
+async def fetch_sec_filing_text(
+    url: str,
+    max_chars: int = 160_000,
+    max_download_bytes: int = 2_500_000,
+    ticker_fallback: Optional[str] = None,
+) -> str:
+    """Safely stream an official SEC EDGAR filing HTML/TXT into clean text, with XBRL fallback."""
     parsed = urlparse(url.strip())
     if parsed.scheme != "https" or parsed.hostname not in ALLOWED_SEC_HOSTS:
         raise ValueError("Only official https://www.sec.gov/... filing URLs are allowed.")
     if not parsed.path.startswith("/Archives/edgar/data/"):
         raise ValueError("URL must point to an SEC EDGAR archive document under /Archives/edgar/data/.")
 
-    headers = {"User-Agent": SEC_USER_AGENT, "Accept": "text/html,text/plain,*/*"}
-    async with httpx.AsyncClient(timeout=20.0, headers=headers, follow_redirects=True) as client:
-        resp = await client.get(url)
-        resp.raise_for_status()
-        content_type = resp.headers.get("content-type", "").lower()
-        raw_text = resp.text
+    headers = {
+        "User-Agent": SEC_USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    timeout = httpx.Timeout(25.0, connect=10.0)
 
-    if "html" in content_type or "<html" in raw_text[:600].lower():
-        parser = _HtmlTextExtractor()
-        parser.feed(raw_text)
-        clean_text = parser.get_text()
-    else:
-        clean_text = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
+    try:
+        chunks: list[bytes] = []
+        total = 0
+        content_type = ""
+        async with httpx.AsyncClient(timeout=timeout, headers=headers, follow_redirects=True) as client:
+            async with client.stream("GET", url) as resp:
+                resp.raise_for_status()
+                content_type = resp.headers.get("content-type", "").lower()
+                async for chunk in resp.aiter_bytes(chunk_size=65_536):
+                    chunks.append(chunk)
+                    total += len(chunk)
+                    if total >= max_download_bytes:
+                        break
+        raw_text = b"".join(chunks).decode("utf-8", errors="replace")
 
-    if len(clean_text) > max_chars:
-        clean_text = (
-            clean_text[:max_chars]
-            + f"\n\n[Truncated to {max_chars:,} characters for hackathon speed — upload PDF directly for full file.]"
-        )
-    return clean_text
+        if "html" in content_type or "<html" in raw_text[:800].lower():
+            parser = _HtmlTextExtractor()
+            parser.feed(raw_text)
+            clean_text = parser.get_text()
+        else:
+            clean_text = re.sub(r"\n{3,}", "\n\n", raw_text).strip()
+
+        if len(clean_text) < 200 and ticker_fallback:
+            return await fetch_sec_xbrl_summary(ticker_fallback)
+
+        if len(clean_text) > max_chars:
+            clean_text = (
+                clean_text[:max_chars]
+                + f"\n\n[Truncated to {max_chars:,} characters for hackathon speed — upload PDF directly for full file.]"
+            )
+        return clean_text
+    except Exception as html_exc:
+        if ticker_fallback:
+            try:
+                return await fetch_sec_xbrl_summary(ticker_fallback)
+            except Exception:
+                pass
+        raise RuntimeError(
+            f"SEC EDGAR blocked or timed out ({type(html_exc).__name__}: {html_exc}). "
+            f"Tip: set SEC_USER_AGENT in .env to 'KaiPo/1.0 (your-real-email@example.com)' "
+            f"or download & upload the filing PDF directly."
+        ) from html_exc
 
 
 async def lookup_ticker(ticker: str) -> LiveTickerResponse:

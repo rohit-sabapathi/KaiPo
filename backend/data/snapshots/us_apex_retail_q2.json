@@ -1,0 +1,678 @@
+{
+  "analysis_id": "f19d22e7-9116-49af-9cfd-b8fc50eaf91a",
+  "is_sample": true,
+  "sample_id": "us_apex_retail_q2",
+  "is_fallback_snapshot": false,
+  "snapshot_saved_at": "2026-12-28T06:36:12.764195+00:00",
+  "company_name": "Apex Outdoor Retail Corp.",
+  "ticker": "APEX",
+  "market": "US",
+  "currency": "USD",
+  "period": "Q2 FY2026",
+  "kaipo_score": 28,
+  "verdict_label": "Red Flag Alert",
+  "headline_analyst": "Severe fundamental divergence: 31.4% inventory growth against 4.2% revenue expansion, with operating cash conversion plunging to 0.42x and gross margins contracting 340 bps.",
+  "headline_simple": "Management keeps talking about strong demand and timing shifts, but the actual math shows unsold products piling up, profit margins shrinking, and very little real cash coming in.",
+  "executive_summary_analyst": "Apex Outdoor Retail reported Q2 FY2026 revenue of $612.0M, up 4.2% YoY, but experienced notable margin compression with GAAP gross margin falling 340 bps YoY to 37.4%. Operating income declined 37.0% YoY to $31.2M, driven by logistics headwinds and clearance reserves. Free cash flow turned negative at $(4.2)M, impacted by heavy inventory build (up 31.4% YoY to $398.2M) and capital expenditures. Management maintained full-year revenue guidance between $2.58B and $2.64B while exhibiting evasive commentary regarding previous inventory growth and gross margin commitments.",
+  "executive_summary_simple": "Apex made more money in sales compared to last year ($612 million vs $587 million), but the company made less profit on each item sold because of higher shipping costs and having to clear out unsold goods. Inventory piled up significantly, and the company actually spent more cash than it brought in during the quarter. Even though management is still optimistic about the future and keeping their yearly sales forecast the same, they fell short on promises made last quarter regarding keeping inventory low and profit margins high.",
+  "metrics": [
+    {
+      "key": "revenue",
+      "label": "Revenue",
+      "current_value": 612.0,
+      "prior_value": 587.3,
+      "unit": "USD M",
+      "delta_abs": 24.7,
+      "delta_pct": 4.21,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((612.0 - 587.3) / |587.3|) \u00d7 100 = +4.21%",
+      "verified_by_python": true,
+      "signal": "positive"
+    },
+    {
+      "key": "gross_profit",
+      "label": "Gross Profit",
+      "current_value": 228.9,
+      "prior_value": 239.6,
+      "unit": "USD M",
+      "delta_abs": -10.7,
+      "delta_pct": -4.47,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((228.9 - 239.6) / |239.6|) \u00d7 100 = -4.47%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "gross_margin_pct",
+      "label": "Gross Margin (%)",
+      "current_value": 37.4,
+      "prior_value": 40.8,
+      "unit": "%",
+      "delta_abs": -3.4,
+      "delta_pct": -3.4,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "(37.40% - 40.80%) = -3.40 pp",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "operating_income",
+      "label": "Operating Income (GAAP)",
+      "current_value": 31.2,
+      "prior_value": 49.5,
+      "unit": "USD M",
+      "delta_abs": -18.3,
+      "delta_pct": -36.97,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((31.2 - 49.5) / |49.5|) \u00d7 100 = -36.97%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "net_income",
+      "label": "Net Income (GAAP)",
+      "current_value": 21.8,
+      "prior_value": 36.4,
+      "unit": "USD M",
+      "delta_abs": -14.6,
+      "delta_pct": -40.11,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((21.8 - 36.4) / |36.4|) \u00d7 100 = -40.11%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "eps",
+      "label": "Diluted EPS",
+      "current_value": 0.44,
+      "prior_value": 0.73,
+      "unit": "USD/share",
+      "delta_abs": -0.29,
+      "delta_pct": -39.73,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((0.44 - 0.73) / |0.73|) \u00d7 100 = -39.73%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "operating_cash_flow",
+      "label": "Operating Cash Flow",
+      "current_value": 9.1,
+      "prior_value": 41.2,
+      "unit": "USD M",
+      "delta_abs": -32.1,
+      "delta_pct": -77.91,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((9.1 - 41.2) / |41.2|) \u00d7 100 = -77.91%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "capex",
+      "label": "Capital Expenditures",
+      "current_value": 22.5,
+      "prior_value": 19.8,
+      "unit": "USD M",
+      "delta_abs": 2.7,
+      "delta_pct": 13.64,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((22.5 - 19.8) / |19.8|) \u00d7 100 = +13.64%",
+      "verified_by_python": true,
+      "signal": "neutral"
+    },
+    {
+      "key": "free_cash_flow",
+      "label": "Free Cash Flow (Reported)",
+      "current_value": -4.2,
+      "prior_value": 21.4,
+      "unit": "USD M",
+      "delta_abs": -25.6,
+      "delta_pct": -119.63,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((-4.2 - 21.4) / |21.4|) \u00d7 100 = -119.63%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "inventory",
+      "label": "Inventory",
+      "current_value": 398.2,
+      "prior_value": 303.0,
+      "unit": "USD M",
+      "delta_abs": 95.2,
+      "delta_pct": 31.42,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((398.2 - 303.0) / |303.0|) \u00d7 100 = +31.42%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "accounts_receivable",
+      "label": "Accounts Receivable",
+      "current_value": 114.6,
+      "prior_value": 91.8,
+      "unit": "USD M",
+      "delta_abs": 22.8,
+      "delta_pct": 24.84,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((114.6 - 91.8) / |91.8|) \u00d7 100 = +24.84%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "cash_and_equivalents",
+      "label": "Cash & Cash Equivalents",
+      "current_value": 142.0,
+      "prior_value": 198.5,
+      "unit": "USD M",
+      "delta_abs": -56.5,
+      "delta_pct": -28.46,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((142.0 - 198.5) / |198.5|) \u00d7 100 = -28.46%",
+      "verified_by_python": true,
+      "signal": "negative"
+    },
+    {
+      "key": "total_debt",
+      "label": "Total Debt",
+      "current_value": 418.0,
+      "prior_value": 342.6,
+      "unit": "USD M",
+      "delta_abs": 75.4,
+      "delta_pct": 22.01,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((418.0 - 342.6) / |342.6|) \u00d7 100 = +22.01%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "sbc",
+      "label": "Stock-Based Compensation",
+      "current_value": 14.5,
+      "prior_value": 12.1,
+      "unit": "USD M",
+      "delta_abs": 2.4,
+      "delta_pct": 19.83,
+      "period_label": "Q2 FY2026 vs Q2 FY2025 (YoY)",
+      "source_section": "Condensed Financial Statements",
+      "formula": "((14.5 - 12.1) / |12.1|) \u00d7 100 = +19.83%",
+      "verified_by_python": true,
+      "signal": "warning"
+    },
+    {
+      "key": "guidance_revenue",
+      "label": "Full-Year Revenue Guidance",
+      "current_value": 2610.0,
+      "prior_value": null,
+      "unit": "USD M",
+      "delta_abs": null,
+      "delta_pct": null,
+      "period_label": "FY2026",
+      "source_section": "Press Release Highlights & CEO Prepared Remarks",
+      "formula": "Single-period figure (no prior comparison available)",
+      "verified_by_python": true,
+      "signal": "neutral"
+    }
+  ],
+  "python_checks": [
+    {
+      "check_id": "inventory_divergence",
+      "title": "Inventory Piling Up Faster Than Sales",
+      "severity": "red",
+      "metric_summary": "Inventory +31.4% vs Revenue +4.2% (+27.2 pp spread)",
+      "formula": "Inventory \u0394 (+31.42%) - Revenue \u0394 (+4.21%) = +27.21 pp",
+      "simple_note": "Unsold stock grew 27.2 percentage points faster than actual sales. That often means products aren't moving as fast as management hopes.",
+      "analyst_note": "Inventory expansion outpaced top-line revenue growth by 27.2 pp, creating risk of markdowns, write-downs, or channel stuffing.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "receivables_divergence",
+      "title": "Uncollected Bills Growing Faster Than Revenue",
+      "severity": "red",
+      "metric_summary": "Receivables +24.8% vs Revenue +4.2% (+20.6 pp spread)",
+      "formula": "Receivables \u0394 (+24.84%) - Revenue \u0394 (+4.21%) = +20.63 pp",
+      "simple_note": "Customers owe the company way more unpaid bills than sales grew. They booked the sale on paper, but haven't collected the cash yet.",
+      "analyst_note": "Accounts receivable growth materially exceeded revenue growth, signaling slower collections, looser credit terms, or aggressive revenue pull-forward.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "cash_conversion",
+      "title": "Weak Cash Backing for Reported Profit",
+      "severity": "red",
+      "metric_summary": "OCF / Net Income = 0.42x",
+      "formula": "OCF (9.1) / Net Income (21.8) = 0.42x",
+      "simple_note": "For every \u20b9/$1 of profit announced, only 0.42 actually arrived as real cash. Paper profit without real cash is a classic warning sign.",
+      "analyst_note": "Cash conversion of 0.42x sits below the healthy 0.85x\u20131.0x institutional benchmark. Profit growth is relying heavily on accruals or working capital drag.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "gross_margin_verify",
+      "title": "Gross Margin Compression Verified",
+      "severity": "red",
+      "metric_summary": "37.40% vs 40.80% (-3.40 pp)",
+      "formula": "(228.9/612.0)\u00d7100 - (239.6/587.3)\u00d7100 = 37.40% - 40.80% = -3.40 pp",
+      "simple_note": "Out of every 100 earned in sales, the company kept 37.4 after product costs (down/up -3.4 points from 40.8).",
+      "analyst_note": "Recomputed gross margin shifted -3.40 pp (40.80% \u2192 37.40%). Reported headline margin was 37.40%.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "fcf_reconciliation",
+      "title": "Free Cash Flow Adjustment Gap",
+      "severity": "amber",
+      "metric_summary": "Computed -13.40 USD M vs Reported -4.20 USD M",
+      "formula": "OCF (9.1) - |CapEx| (22.5) = -13.4 USD M | Reported FCF: -4.2 (diff: +9.20)",
+      "simple_note": "The company's advertised 'free cash' number doesn't match the basic formula (cash in minus spending on equipment). Worth reading the fine print.",
+      "analyst_note": "Reported FCF deviates from standard (OCF \u2212 CapEx). Check footnotes for non-GAAP exclusions, lease adjustments, or one-off capital items.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "debt_surge",
+      "title": "Rising Debt Load",
+      "severity": "amber",
+      "metric_summary": "Total Debt +22.0% (342.6 \u2192 418.0 USD M)",
+      "formula": "((418.0 - 342.6) / |342.6|) \u00d7 100 = +22.01%",
+      "simple_note": "Total borrowing jumped by 22.0%\u2014meaning more future profit must pay interest.",
+      "analyst_note": "Leverage increased materially, elevating interest-expense sensitivity and balance-sheet risk.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "operating_margin_verify",
+      "title": "Operating Margin Compression Verified",
+      "severity": "red",
+      "metric_summary": "5.10% vs 8.43% (-3.33 pp)",
+      "formula": "(31.2/612.0)\u00d7100 - (49.5/587.3)\u00d7100 = 5.10% - 8.43% = -3.33 pp",
+      "simple_note": "After paying day-to-day running costs, the company kept 5.1 out of every 100 in sales (-3.3 points vs last year).",
+      "analyst_note": "Operating margin moved -3.33 pp (8.43% \u2192 5.10%), reflecting core profitability after SG&A and R&D expenses.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "debt_to_cash_ratio",
+      "title": "High Leverage vs. Cash Cushion",
+      "severity": "red",
+      "metric_summary": "Debt / Cash = 2.94x",
+      "formula": "Debt (418.0) / Cash (142.0) = 2.94x | Net Debt: +276.00 USD M",
+      "simple_note": "The company owes 2.94x more than the cash sitting in its bank account.",
+      "analyst_note": "Debt is 2.94x cash on hand (net debt 276.0 USD M), elevating refinancing risk.",
+      "verified_by_python": true
+    },
+    {
+      "check_id": "cash_runway",
+      "title": "Estimated Cash Runway at Current Burn",
+      "severity": "green",
+      "metric_summary": "~33.8 quarters (8.4 yrs)",
+      "formula": "Cash (142.0) / |Quarterly FCF| (4.2) = 33.8 quarters",
+      "simple_note": "If the company keeps burning cash at this exact pace, its bank balance lasts about 33.8 quarters (~8.4 years).",
+      "analyst_note": "At the current quarterly cash burn of 4.2 USD M, existing cash covers approximately 33.8 quarters before external financing or burn reduction is needed.",
+      "verified_by_python": true
+    }
+  ],
+  "flags": [
+    {
+      "severity": "red",
+      "title": "Inventory Piling Up Faster Than Sales",
+      "category": "working_capital",
+      "claim_quote": "In a dynamic environment, staging product early gives us optionality, and we're optimistic about how the customer responds over the next few quarters.",
+      "claim_location": "Page 3: Earnings Call Q&A Excerpt",
+      "reality_summary": "Inventory grew 31.42% YoY while revenue grew only 4.21%, creating a massive +27.21 pp divergence.",
+      "python_formula_used": "Inventory \u0394 (+31.42%) - Revenue \u0394 (+4.21%) = +27.21 pp",
+      "analyst_explanation": "Inventory expansion outpaced top-line revenue growth by 27.2 pp, creating risk of markdowns, write-downs, or channel stuffing.",
+      "simple_explanation": "Unsold stock grew 27.2 percentage points faster than actual sales. That often means products aren't moving as fast as management hopes.",
+      "confidence": "high",
+      "limitation_note": "Single-quarter comparative balance sheet metrics used without SKU-level aging breakdown."
+    },
+    {
+      "severity": "red",
+      "title": "Weak Cash Backing for Reported Profit",
+      "category": "cash_quality",
+      "claim_quote": "We delivered another resilient quarter with record brand momentum and extraordinarily healthy consumer demand across our core outdoor apparel categories.",
+      "claim_location": "Page 1: CEO Prepared Remarks",
+      "reality_summary": "Operating cash flow was 9.1 USD M against net income of 21.8 USD M, resulting in an OCF-to-Net Income ratio of 0.42x.",
+      "python_formula_used": "OCF (9.1) / Net Income (21.8) = 0.42x",
+      "analyst_explanation": "Cash conversion of 0.42x sits below the healthy 0.85x\u20131.0x institutional benchmark. Profit growth is relying heavily on accruals or working capital drag.",
+      "simple_explanation": "For every $1 of profit announced, only 42 cents actually arrived as real cash. Paper profit without real cash is a classic warning sign.",
+      "confidence": "high",
+      "limitation_note": "Does not incorporate non-recurring working capital swings which may normalize in subsequent periods."
+    },
+    {
+      "severity": "red",
+      "title": "Gross Margin Compression Verified",
+      "category": "margin",
+      "claim_quote": "We view recent promotional activity purely as a transient timing shift rather than a structural margin concern.",
+      "claim_location": "Page 1: CEO Prepared Remarks",
+      "reality_summary": "Gross margin dropped 3.40 percentage points YoY from 40.80% to 37.40%.",
+      "python_formula_used": "(228.9/612.0)\u0010100 - (239.6/587.3)\u0010100 = 37.40% - 40.80% = -3.40 pp",
+      "analyst_explanation": "Recomputed gross margin shifted -3.40 pp (40.80% \u2192 37.40%). Reported headline margin was 37.40%, contradicting the notion of a benign timing shift.",
+      "simple_explanation": "Out of every 100 earned in sales, the company kept 37.4 after product costs, down 3.4 points from last year.",
+      "confidence": "high",
+      "limitation_note": "Exact cost-of-goods-sold components (freight vs raw materials) not separately disclosed in summary statements."
+    },
+    {
+      "severity": "red",
+      "title": "Uncollected Bills Growing Faster Than Revenue",
+      "category": "working_capital",
+      "claim_quote": "We continue to prioritize long-term brand health and expect normalization as seasonal sell-through improves in a shifting macro backdrop. We are not providing a specific quarterly inventory threshold at this time.",
+      "claim_location": "Page 3: Earnings Call Q&A Excerpt",
+      "reality_summary": "Accounts receivable grew 24.84% YoY while revenue expanded by 4.21%, creating a +20.63 pp spread.",
+      "python_formula_used": "Receivables \u0394 (+24.84%) - Revenue \u0394 (+4.21%) = +20.63 pp",
+      "analyst_explanation": "Accounts receivable growth materially exceeded revenue growth, signaling slower collections, looser credit terms, or aggressive revenue pull-forward.",
+      "simple_explanation": "Customers owe the company way more unpaid bills than sales grew. They booked the sale on paper, but haven't collected the cash yet.",
+      "confidence": "high",
+      "limitation_note": "Aged receivables schedule not available in summary press release."
+    }
+  ],
+  "claims": [
+    {
+      "speaker": "Mark Ellison",
+      "quote": "We delivered another resilient quarter with record brand momentum and extraordinarily healthy consumer demand across our core outdoor apparel categories.",
+      "topic": "demand",
+      "tone": "bullish",
+      "location": "Page 1: CEO Prepared Remarks"
+    },
+    {
+      "speaker": "Mark Ellison",
+      "quote": "We view recent promotional activity purely as a transient timing shift rather than a structural margin concern.",
+      "topic": "margins",
+      "tone": "bullish",
+      "location": "Page 1: CEO Prepared Remarks"
+    },
+    {
+      "speaker": "Diane Brooks",
+      "quote": "Full-year revenue guidance is maintained at $2.58 billion to $2.64 billion, though back-half weighting will be modestly higher than initially modeled.",
+      "topic": "guidance",
+      "tone": "neutral",
+      "location": "Page 1: CFO Prepared Remarks"
+    },
+    {
+      "speaker": "Mark Ellison",
+      "quote": "In a dynamic environment, staging product early gives us optionality, and we're optimistic about how the customer responds over the next few quarters.",
+      "topic": "inventory",
+      "tone": "evasive",
+      "location": "Page 3: Earnings Call Q&A Excerpt"
+    },
+    {
+      "speaker": "Diane Brooks",
+      "quote": "We continue to prioritize long-term brand health and expect normalization as seasonal sell-through improves in a shifting macro backdrop. We are not providing a specific quarterly inventory threshold at this time.",
+      "topic": "inventory",
+      "tone": "evasive",
+      "location": "Page 3: Earnings Call Q&A Excerpt"
+    }
+  ],
+  "debate": {
+    "bull_score": 32,
+    "bear_score": 88,
+    "verdict_analyst": "The bull case relies strictly on top-line revenue growth (+4.21%) and management's reaffirmation of full-year revenue guidance ($2.61B midpoint). However, the bear case is overwhelmingly supported by hard forensic math: a 340 bps gross margin contraction, a 31.4% inventory surge, severe cash conversion breakdown (0.42x), and a 22.0% increase in total debt.",
+    "verdict_simple": "Management wants investors to focus on steady sales growth and unchanged yearly guidance. But the bear argument wins easily because profit margins are shrinking, unsold inventory is piling up dangerously, and real cash coming into the bank is very weak.",
+    "what_proves_bull_wrong": [
+      "Inventory growth accelerates further while gross margins continue to compress below 37.0%.",
+      "Free cash flow remains negative for consecutive quarters, forcing external debt financing or dilutive capital raises."
+    ],
+    "what_proves_bear_wrong": [
+      "Inventory clears out cleanly in the back half of the year without any major promotional markdowns or write-downs.",
+      "Operating cash flow rebounds dramatically to match or exceed net income, validating management's timing-shift narrative."
+    ],
+    "bull_points": [
+      {
+        "headline": "Top-Line Revenue Expansion",
+        "evidence": "Revenue increased YoY by 4.21% from $587.3M to $612.0M.",
+        "supporting_metric": "Revenue +4.21% YoY ($612.0M vs $587.3M)",
+        "simple_takeaway": "The company is still growing its total sales compared to last year."
+      },
+      {
+        "headline": "Guidance Maintained",
+        "evidence": "Management successfully maintained full-year revenue guidance between $2.58 billion and $2.64 billion.",
+        "supporting_metric": "Full-Year Revenue Guidance at $2,610.0M midpoint",
+        "simple_takeaway": "Management stands by their original yearly revenue targets."
+      },
+      {
+        "headline": "Sufficient Cash Runway",
+        "evidence": "At the current burn rate, existing cash covers approximately 33.8 quarters.",
+        "supporting_metric": "Cash Runway ~33.8 quarters (~8.4 years)",
+        "simple_takeaway": "There is zero immediate liquidity risk or danger of running out of money."
+      }
+    ],
+    "bear_points": [
+      {
+        "headline": "Inventory Bloat and Divergence",
+        "evidence": "Inventory surged 31.42% while sales grew only 4.21%, creating a massive 27.2 pp negative spread.",
+        "supporting_metric": "Inventory +31.42% ($398.2M vs $303.0M)",
+        "simple_takeaway": "Unsold products are piling up much faster than customers are actually buying them."
+      },
+      {
+        "headline": "Collapsing Cash Conversion",
+        "evidence": "Operating cash flow dropped 77.9% YoY to $9.1M, failing to back reported net income of $21.8M (0.42x ratio).",
+        "supporting_metric": "OCF / Net Income = 0.42x",
+        "simple_takeaway": "Reported profits are not turning into real cash in the bank."
+      },
+      {
+        "headline": "Gross Margin Degradation",
+        "evidence": "Gross margins compressed by 3.40 percentage points YoY down to 37.40%.",
+        "supporting_metric": "Gross Margin 37.40% vs 40.80% prior (-3.40 pp)",
+        "simple_takeaway": "The company is keeping less money from each sale due to pricing pressure or discounting."
+      }
+    ]
+  },
+  "promise_audit": [
+    {
+      "promise": "Reduce year-over-year inventory growth below 10% by Q2 FY2026 through disciplined purchasing.",
+      "source_quarter": "Q1 FY2026",
+      "status": "missed",
+      "evidence": "Actual inventory growth was 31.4% YoY ($398.2M vs $303.0M), wildly missing the sub-10% target.",
+      "simple_explanation": "Management promised to slow down inventory buying, but inventory actually jumped by over 31%.",
+      "citation": "Q2 FY2026 Condensed Financial Statements & Q1 FY2026 Promise Log"
+    },
+    {
+      "promise": "Defend GAAP gross margin above 40.0% throughout FY2026.",
+      "source_quarter": "Q1 FY2026",
+      "status": "missed",
+      "evidence": "Actual gross margin in Q2 FY2026 dropped to 37.40%, missing the 40.0% threshold.",
+      "simple_explanation": "Management promised to keep profit margins above 40%, but they fell to 37.4%.",
+      "citation": "Q2 FY2026 Condensed Financial Statements & Q1 FY2026 Promise Log"
+    },
+    {
+      "promise": "Generate positive Free Cash Flow in Q2 FY2026 specifically to fund debt reduction.",
+      "source_quarter": "Q1 FY2026",
+      "status": "missed",
+      "evidence": "Reported Free Cash Flow was -$4.2M, failing to achieve positive cash generation.",
+      "simple_explanation": "Management promised positive cash flow to pay down debt, but cash flow ended up negative.",
+      "citation": "Q2 FY2026 Condensed Financial Statements & Q1 FY2026 Promise Log"
+    },
+    {
+      "promise": "Establish full-year FY2026 revenue guidance in the $2.58 billion to $2.64 billion range.",
+      "source_quarter": "Q1 FY2026",
+      "status": "kept",
+      "evidence": "Full-year revenue guidance was maintained in the $2.58 billion to $2.64 billion range during Q2.",
+      "simple_explanation": "Management kept their yearly revenue target unchanged as promised.",
+      "citation": "Q2 FY2026 CFO Prepared Remarks & Q1 FY2026 Promise Log"
+    }
+  ],
+  "grounding": {
+    "enabled": false,
+    "summary_analyst": "Search grounding unavailable for this call (ClientError).",
+    "summary_simple": "Could not check live web news right now; analysis continues using filing facts only.",
+    "peer_signals": [],
+    "sources": [],
+    "queries_used": [],
+    "limitation_note": "External web verification degraded gracefully \u2014 filing math remains verified."
+  },
+  "hedging_terms_detected": [
+    "transient timing shift",
+    "dynamic environment",
+    "shifting macro backdrop",
+    "modestly higher"
+  ],
+  "hedging_scorecard": {
+    "overall_hedging_score": 74,
+    "risk_label": "High Hedging",
+    "speaker_scores": [
+      {
+        "speaker": "Diane Brooks",
+        "total_claims": 2,
+        "hedging_hits": 8,
+        "evasive_count": 1,
+        "defensive_count": 0,
+        "bullish_count": 0,
+        "cautious_count": 0,
+        "hedging_score": 70,
+        "matched_terms": [
+          "modestly",
+          "modestly higher",
+          "shifting macro",
+          "macro backdrop",
+          "not providing",
+          "normalization",
+          "long-term",
+          "shifting macro backdrop"
+        ]
+      },
+      {
+        "speaker": "Mark Ellison",
+        "total_claims": 3,
+        "hedging_hits": 6,
+        "evasive_count": 1,
+        "defensive_count": 0,
+        "bullish_count": 2,
+        "cautious_count": 0,
+        "hedging_score": 37,
+        "matched_terms": [
+          "timing shift",
+          "transient",
+          "transient timing shift",
+          "dynamic environment",
+          "optionality",
+          "optimistic"
+        ]
+      }
+    ],
+    "evasive_exchanges": [
+      {
+        "speaker": "Mark Ellison",
+        "location": "Page 1: CEO Prepared Remarks",
+        "quote": "We view recent promotional activity purely as a transient timing shift rather than a structural margin concern.",
+        "tone": "bullish",
+        "matched_terms": [
+          "timing shift",
+          "transient",
+          "transient timing shift"
+        ],
+        "reason": "Frames deterioration as purely temporary without proof."
+      },
+      {
+        "speaker": "Mark Ellison",
+        "location": "Page 3: Earnings Call Q&A Excerpt",
+        "quote": "In a dynamic environment, staging product early gives us optionality, and we're optimistic about how the customer responds over the next few quarters.",
+        "tone": "evasive",
+        "matched_terms": [
+          "dynamic environment",
+          "optionality",
+          "optimistic"
+        ],
+        "reason": "Marked evasive/defensive relative to the underlying metric."
+      },
+      {
+        "speaker": "Diane Brooks",
+        "location": "Page 1: CFO Prepared Remarks",
+        "quote": "Full-year revenue guidance is maintained at $2.58 billion to $2.64 billion, though back-half weighting will be modestly higher than initially modeled.",
+        "tone": "neutral",
+        "matched_terms": [
+          "modestly",
+          "modestly higher"
+        ],
+        "reason": "High concentration of hedging terms (2 detected)."
+      },
+      {
+        "speaker": "Diane Brooks",
+        "location": "Page 3: Earnings Call Q&A Excerpt",
+        "quote": "We continue to prioritize long-term brand health and expect normalization as seasonal sell-through improves in a shifting macro backdrop. We are not providing a specific quarterly inventory threshold at this time.",
+        "tone": "evasive",
+        "matched_terms": [
+          "shifting macro",
+          "macro backdrop",
+          "not providing",
+          "normalization",
+          "long-term",
+          "shifting macro backdrop"
+        ],
+        "reason": "Declines to give concrete target or threshold."
+      }
+    ],
+    "ceo_cfo_tone_gap": null,
+    "total_buzzword_hits": 16,
+    "analyst_summary": "Elevated hedging score (74/100) across 2 speaker(s) with 4 flagged defensive/evasive exchange(s). Cross-check Q&A omissions against footnotes.",
+    "simple_summary": "Executives used lots of vague, dodging phrases (16 buzzword signals and 4 evasive answer(s)). Read their promises carefully."
+  },
+  "data_limitations": [
+    "External search grounding was unavailable for this report, limiting cross-referencing with live market sentiment.",
+    "Analysis is restricted to single-quarter YoY comparisons without multi-year seasonal trailing context.",
+    "Detailed footnote disclosures regarding non-GAAP adjustments to reported Free Cash Flow (-$4.2M vs computed -$13.4M) were not fully unpacked in summary tables."
+  ],
+  "pipeline_trace": [
+    {
+      "step": "1. Structured Extraction",
+      "tool": "Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 6244,
+      "status": "ok",
+      "detail": "Extracted 15 metrics, 5 claims, 4 promises.",
+      "tokens_in": 1927,
+      "tokens_out": 2739
+    },
+    {
+      "step": "2. Deterministic Math & Hedging Audit",
+      "tool": "Python Verifier + Hedging Analyzer",
+      "model": "deterministic-python",
+      "latency_ms": 1,
+      "status": "ok",
+      "detail": "Verified 15 metrics, 9 forensic checks (6 red, 2 amber), hedging score 74/100 (High Hedging).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "3. Google Search Grounding",
+      "tool": "Google Search Grounding",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 131,
+      "status": "fallback",
+      "detail": "Gracefully skipped (ClientError).",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "step": "4. Forensic Debate & Synthesis",
+      "tool": "Model Routing + Structured JSON",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7768,
+      "status": "fallback",
+      "detail": "Fallback to gemini-3.5-flash-lite after gemini-2.5-pro error (ClientError) \u2192 Score 28/100 (Red Flag Alert), 4 receipt cards, 4 promise audits.",
+      "tokens_in": 6011,
+      "tokens_out": 2948
+    },
+    {
+      "step": "5. Context Cache Setup",
+      "tool": "Gemini Context Caching",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 69,
+      "status": "skipped",
+      "detail": "Cache not created (ClientError); using standard context for Q&A.",
+      "tokens_in": null,
+      "tokens_out": null
+    }
+  ],
+  "cache_available": false,
+  "cache_name": null,
+  "cache_token_estimate": 4244,
+  "generated_at": "2026-12-28T06:36:12.764195+00:00",
+  "disclaimer": "KaiPo is an AI-assisted forensic research tool built for hackathon demonstration. It does not constitute financial, investment, legal, or trading advice."
+}

@@ -14,6 +14,7 @@ load_dotenv(BASE_DIR / ".env", override=False)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL", "gemini-2.5-flash").strip()
 GEMINI_PRO_MODEL = os.getenv("GEMINI_PRO_MODEL", "gemini-2.5-pro").strip()
+GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT", "KaiPoHackathon/1.0 (contact@example.com)"
 ).strip()

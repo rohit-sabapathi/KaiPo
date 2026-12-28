@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { MessageSquareCode, Send, Terminal, Zap, Globe, Loader2, ExternalLink } from 'lucide-react';
-import { askFiling } from '../api.js';
+import { MessageSquareCode, Send, Terminal, Zap, Globe, Loader2, ExternalLink, Gauge } from 'lucide-react';
+import { askFiling, benchmarkCache } from '../api.js';
 
 const SUGGESTIONS = [
   'Calculate the cash conversion ratio and what happens if receivables drop 20%.',
@@ -15,8 +15,30 @@ export default function AskFiling({ analysis, simpleMode, onTraceAppend }) {
   const [useCodeExec, setUseCodeExec] = useState(true);
   const [useSearch, setUseSearch] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [benchLoading, setBenchLoading] = useState(false);
+  const [bench, setBench] = useState(null);
   const [err, setErr] = useState('');
   const [history, setHistory] = useState([]);
+
+  const handleBenchmark = async () => {
+    if (benchLoading) return;
+    setBenchLoading(true);
+    setErr('');
+    try {
+      const res = await benchmarkCache({
+        analysis_id: analysis.analysis_id,
+        question: question.trim() || undefined,
+      });
+      setBench(res);
+      if (res.pipeline_trace?.length && onTraceAppend) {
+        onTraceAppend(res.pipeline_trace);
+      }
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBenchLoading(false);
+    }
+  };
 
   const submitQuestion = async (qText) => {
     const clean = (qText ?? question).trim();
@@ -58,20 +80,90 @@ export default function AskFiling({ analysis, simpleMode, onTraceAppend }) {
         </span>
       </div>
 
-      <div className="row" style={{ marginBottom: 12 }}>
-        <label className="checkbox-row">
-          <input type="checkbox" checked={useCache} onChange={(e) => setUseCache(e.target.checked)} />
-          <Zap size={13} color="#10b981" /> Use Context Cache
-        </label>
-        <label className="checkbox-row">
-          <input type="checkbox" checked={useCodeExec} onChange={(e) => setUseCodeExec(e.target.checked)} />
-          <Terminal size={13} color="#22d3ee" /> Gemini Code Execution
-        </label>
-        <label className="checkbox-row">
-          <input type="checkbox" checked={useSearch} onChange={(e) => setUseSearch(e.target.checked)} />
-          <Globe size={13} color="#a5b4fc" /> Google Search
-        </label>
+      <div className="row" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
+        <div className="row">
+          <label className="checkbox-row">
+            <input type="checkbox" checked={useCache} onChange={(e) => setUseCache(e.target.checked)} />
+            <Zap size={13} color="#10b981" /> Use Context Cache
+          </label>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={useCodeExec} onChange={(e) => setUseCodeExec(e.target.checked)} />
+            <Terminal size={13} color="#22d3ee" /> Gemini Code Execution
+          </label>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={useSearch} onChange={(e) => setUseSearch(e.target.checked)} />
+            <Globe size={13} color="#a5b4fc" /> Google Search
+          </label>
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={handleBenchmark}
+          disabled={benchLoading}
+          title="Compare uncached vs. cached Gemini latency and token usage"
+        >
+          {benchLoading ? <Loader2 size={13} className="spin" /> : <Gauge size={13} color="#22d3ee" />}
+          Benchmark Cache
+        </button>
       </div>
+
+      {bench && (
+        <div className="card-subtle" style={{ marginBottom: 14, borderColor: 'rgba(34, 211, 238, 0.35)' }}>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+            <strong className="xs" style={{ color: '#22d3ee' }}>Context Cache Benchmark</strong>
+            {bench.speedup_pct !== null && bench.speedup_pct !== undefined && (
+              <span className={`tag ${bench.speedup_pct >= 0 ? 'tag-green' : 'tag-amber'} mono`}>
+                {bench.speedup_pct >= 0 ? `${bench.speedup_pct}% faster` : `${bench.speedup_pct}%`}
+              </span>
+            )}
+          </div>
+          <div className="row xs mono" style={{ gap: 16, marginBottom: 8 }}>
+            <span>Uncached: <strong>{bench.uncached_ms} ms</strong> ({bench.uncached_tokens_in ?? '—'} tok)</span>
+            {bench.cached_ms !== null && bench.cached_ms !== undefined && (
+              <span style={{ color: '#6ee7b7' }}>
+                Cached: <strong>{bench.cached_ms} ms</strong> ({bench.cached_tokens_in ?? '—'} fresh tok)
+              </span>
+            )}
+            {bench.tokens_saved !== null && bench.tokens_saved !== undefined && (
+              <span style={{ color: '#a5b4fc' }}>Saved: <strong>{bench.tokens_saved} tok</strong></span>
+            )}
+          </div>
+          {bench.uncached_ms > 0 && (
+            <div style={{ display: 'grid', gap: 5, marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="xs dim" style={{ width: 64 }}>Uncached</span>
+                <div style={{ flex: 1, height: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${Math.max(6, (bench.uncached_ms / Math.max(bench.uncached_ms, bench.cached_ms || 1)) * 100)}%`,
+                      height: '100%',
+                      background: '#64748b',
+                      borderRadius: 999,
+                    }}
+                  />
+                </div>
+              </div>
+              {bench.cached_ms !== null && bench.cached_ms !== undefined && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="xs dim" style={{ width: 64 }}>Cached</span>
+                  <div style={{ flex: 1, height: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: `${Math.max(6, (bench.cached_ms / Math.max(bench.uncached_ms, bench.cached_ms || 1)) * 100)}%`,
+                        height: '100%',
+                        background: 'linear-gradient(90deg, #10b981, #22d3ee)',
+                        borderRadius: 999,
+                        transition: 'width 0.5s ease',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="xs dim">{bench.note}</div>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {

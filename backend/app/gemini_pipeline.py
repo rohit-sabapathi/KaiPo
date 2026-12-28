@@ -29,6 +29,7 @@ from .schemas import (
     GroundingSource,
     PipelineStep,
 )
+from .hedging import analyze_hedging_scorecard
 from .verifier import run_forensic_checks, verify_metrics
 
 # In-memory store for session analyses & context caches (fast for hackathon demos)
@@ -170,6 +171,53 @@ def _build_content_parts(
     return parts, modes, uploaded_refs
 
 
+def _dedupe_models(models: list[str]) -> list[str]:
+    out: list[str] = []
+    for m in models:
+        clean = (m or "").strip()
+        if clean and clean not in out:
+            out.append(clean)
+    return out
+
+
+def _generate_with_fallback(
+    client: genai.Client,
+    *,
+    models: list[str],
+    contents,
+    config: types.GenerateContentConfig,
+) -> tuple[object, str, bool, str]:
+    """
+    Call Gemini with automatic retry on transient 503/429 high-demand spikes
+    and seamless fallback across the candidate model chain.
+    Returns: (response, used_model, used_fallback, note_prefix)
+    """
+    chain = _dedupe_models(models)
+    last_exc: Optional[Exception] = None
+
+    for idx, model_name in enumerate(chain):
+        for attempt in range(2 if idx == 0 else 1):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+                is_fallback = idx > 0
+                note = f"Fallback to {model_name} after {chain[0]} error ({type(last_exc).__name__}) → " if is_fallback else ""
+                return resp, model_name, is_fallback, note
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc).upper()
+                transient = any(tok in msg for tok in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "HIGH DEMAND", "OVERLOADED"))
+                if attempt == 0 and idx == 0 and transient:
+                    time.sleep(1.5)
+                    continue
+                break
+
+    raise last_exc if last_exc else RuntimeError("All candidate Gemini models failed.")
+
+
 def _run_structured_extraction(
     client: genai.Client,
     text_blob: str,
@@ -211,8 +259,9 @@ STRICT EXTRACTION RULES:
         prompt_text=prompt,
     )
     try:
-        resp = client.models.generate_content(
-            model=GEMINI_FLASH_MODEL,
+        resp, used_model, is_fallback, note_prefix = _generate_with_fallback(
+            client,
+            models=[GEMINI_FLASH_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash", GEMINI_PRO_MODEL],
             contents=contents,
             config=types.GenerateContentConfig(
                 temperature=0.1,
@@ -236,10 +285,13 @@ STRICT EXTRACTION RULES:
     step = PipelineStep(
         step="1. Structured Extraction",
         tool=" + ".join(used_modes),
-        model=GEMINI_FLASH_MODEL,
+        model=used_model,
         latency_ms=latency_ms,
-        status="ok",
-        detail=f"Extracted {len(payload.metrics)} metrics, {len(payload.claims)} claims, {len(payload.prior_promises)} promises.",
+        status="fallback" if is_fallback else "ok",
+        detail=(
+            f"{note_prefix}Extracted {len(payload.metrics)} metrics, "
+            f"{len(payload.claims)} claims, {len(payload.prior_promises)} promises."
+        ),
         tokens_in=tin,
         tokens_out=tout,
     )
@@ -447,29 +499,17 @@ PRODUCE:
 6. data_limitations: 2-4 honest limitations (e.g., single-quarter window, unverified footnotes, non-GAAP definitions, audio unavailable, etc.).
 """
     t0 = time.perf_counter()
-    used_model = GEMINI_PRO_MODEL
-    status = "ok"
-    detail_prefix = ""
-
-    def _call(model_name: str):
-        return client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.2,
-                response_mime_type="application/json",
-                response_schema=ForensicSynthesisPayload,
-            ),
-        )
-
-    try:
-        resp = _call(GEMINI_PRO_MODEL)
-    except Exception as pro_exc:
-        # Automatic graceful fallback to Flash if Pro is rate-limited or unavailable
-        used_model = GEMINI_FLASH_MODEL
-        status = "fallback"
-        detail_prefix = f"Pro fallback ({type(pro_exc).__name__}) → "
-        resp = _call(GEMINI_FLASH_MODEL)
+    resp, used_model, is_fallback, detail_prefix = _generate_with_fallback(
+        client,
+        models=[GEMINI_PRO_MODEL, GEMINI_FLASH_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.2,
+            response_mime_type="application/json",
+            response_schema=ForensicSynthesisPayload,
+        ),
+    )
+    status = "fallback" if is_fallback else "ok"
 
     latency_ms = int((time.perf_counter() - t0) * 1000)
     tin, tout = _extract_tokens(resp)
@@ -611,22 +651,28 @@ def run_full_analysis(
     )
     trace.append(step1)
 
-    # STEP 2: Deterministic Python Math Verification
+    # STEP 2: Deterministic Python Math Verification + Speaker Hedging Scorecard
     t_py = time.perf_counter()
     verified_metrics = verify_metrics(extraction.metrics)
     python_checks = run_forensic_checks(verified_metrics)
+    hedging_scorecard = analyze_hedging_scorecard(
+        claims=extraction.claims,
+        extra_detected_terms=extraction.hedging_terms_detected,
+        raw_text=combined_text,
+    )
     py_ms = max(1, int((time.perf_counter() - t_py) * 1000))
     trace.append(
         PipelineStep(
-            step="2. Deterministic Math Audit",
-            tool="Python Verifier Engine",
+            step="2. Deterministic Math & Hedging Audit",
+            tool="Python Verifier + Hedging Analyzer",
             model="deterministic-python",
             latency_ms=py_ms,
             status="ok",
             detail=(
-                f"Verified {len(verified_metrics)} metrics & ran {len(python_checks)} forensic ratio checks "
+                f"Verified {len(verified_metrics)} metrics, {len(python_checks)} forensic checks "
                 f"({sum(1 for c in python_checks if c.severity == 'red')} red, "
-                f"{sum(1 for c in python_checks if c.severity == 'amber')} amber)."
+                f"{sum(1 for c in python_checks if c.severity == 'amber')} amber), "
+                f"hedging score {hedging_scorecard.overall_hedging_score}/100 ({hedging_scorecard.risk_label})."
             ),
         )
     )
@@ -686,6 +732,7 @@ def run_full_analysis(
         promise_audit=synthesis.promise_audit,
         grounding=grounding,
         hedging_terms_detected=extraction.hedging_terms_detected,
+        hedging_scorecard=hedging_scorecard,
         data_limitations=synthesis.data_limitations,
         pipeline_trace=trace,
         cache_available=bool(cache_name),
@@ -746,18 +793,22 @@ Question: {question}
         contents = f"{context_text}\n\n{prompt}"
 
     t0 = time.perf_counter()
+    used_model = GEMINI_FLASH_MODEL
+    is_fallback = False
     try:
-        resp = client.models.generate_content(
-            model=GEMINI_FLASH_MODEL,
+        resp, used_model, is_fallback, _ = _generate_with_fallback(
+            client,
+            models=[GEMINI_FLASH_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"],
             contents=contents,
             config=types.GenerateContentConfig(**config_kwargs),
         )
     except Exception:
-        # Fallback cleanly if cache expired
+        # Fallback cleanly if cache expired or unavailable
         cache_hit = False
         config_kwargs.pop("cached_content", None)
-        resp = client.models.generate_content(
-            model=GEMINI_FLASH_MODEL,
+        resp, used_model, is_fallback, _ = _generate_with_fallback(
+            client,
+            models=[GEMINI_FLASH_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"],
             contents=f"{context_text}\n\n{prompt}",
             config=types.GenerateContentConfig(**config_kwargs),
         )
@@ -809,9 +860,9 @@ Question: {question}
     trace_step = PipelineStep(
         step="Ask the Filing",
         tool=" + ".join((["Context Cache HIT"] if cache_hit else ["Direct Context"]) + tool_labels),
-        model=GEMINI_FLASH_MODEL,
+        model=used_model,
         latency_ms=latency_ms,
-        status="cached" if cache_hit else "ok",
+        status="cached" if cache_hit else ("fallback" if is_fallback else "ok"),
         detail=(
             f"{'Cache hit' if cache_hit else 'Uncached'} · "
             f"Python code executed: {'yes' if py_code else 'no'} · "
@@ -829,8 +880,63 @@ Question: {question}
         sources=sources[:6],
         cache_hit=cache_hit,
         latency_ms=latency_ms,
-        model=GEMINI_FLASH_MODEL,
+        model=used_model,
         pipeline_trace=[trace_step],
+    )
+
+
+def fetch_grounded_earnings_brief(ticker: str) -> str:
+    """
+    Network-resilient fallback when direct sec.gov connections are blocked on campus/ISP Wi-Fi.
+    Uses Gemini + Google Search Grounding to gather the latest public quarterly filing highlights
+    with explicit source attribution and honest limitation notes.
+    """
+    client = _get_client()
+    clean = ticker.strip().upper()
+    prompt = f"""
+Gather the LATEST publicly reported quarterly earnings filing facts for stock ticker: {clean}.
+
+Return a structured text brief containing ONLY publicly verifiable facts found via Google Search:
+- Company name, ticker, exchange/market (US or IN), currency (USD or INR), and latest reported quarter/period.
+- Table of latest vs prior-year (or prior-quarter) figures: Revenue, Gross Profit (if available), Gross Margin %, Operating Income, Net Income, Diluted EPS, Operating Cash Flow, CapEx, Free Cash Flow, Inventory, Accounts Receivable, Cash & Equivalents, Total Debt, Stock-Based Compensation. Mark unavailable items as N/A — DO NOT guess or invent numbers!
+- 3–4 verbatim or closely attributed management remarks/guidance highlights from the latest earnings release/call.
+- Any hedging phrases or analyst concerns mentioned in coverage.
+
+Keep units consistent (e.g., all USD M or all INR Cr).
+"""
+    resp = client.models.generate_content(
+        model=GEMINI_FLASH_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.1,
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+        ),
+    )
+    text = (resp.text or "").strip()
+    if not text:
+        raise RuntimeError(f"Google Search Grounding returned no earnings brief for {clean}.")
+
+    source_lines: list[str] = []
+    candidates = getattr(resp, "candidates", None) or []
+    if candidates:
+        gm = getattr(candidates[0], "grounding_metadata", None)
+        if gm:
+            seen: set[str] = set()
+            for chunk in getattr(gm, "grounding_chunks", None) or []:
+                web = getattr(chunk, "web", None)
+                if web and getattr(web, "uri", None) and web.uri not in seen:
+                    seen.add(web.uri)
+                    title = getattr(web, "title", None) or web.uri
+                    source_lines.append(f"- {title}: {web.uri}")
+
+    sources_block = "\n".join(source_lines[:8]) if source_lines else "- No source URLs returned."
+    return (
+        f"[WEB-GROUNDED EARNINGS FALLBACK — DIRECT SEC.GOV UNREACHABLE ON THIS NETWORK]\n"
+        f"TICKER: {clean}\n\n"
+        f"{text}\n\n"
+        f"=== VERIFIED WEB SOURCES ===\n{sources_block}\n\n"
+        f"Limitation note: Direct SEC EDGAR download failed (ConnectError/firewall). "
+        f"Figures above were gathered via Google Search Grounding; cross-check against the official PDF before trading."
     )
 
 
@@ -855,8 +961,9 @@ Briefly answer using ONLY verified numbers for {analysis.company_name} ({analysi
 
     # 1. Uncached run
     t0 = time.perf_counter()
-    uncached_resp = client.models.generate_content(
-        model=GEMINI_FLASH_MODEL,
+    uncached_resp, uncached_model, u_fb, _ = _generate_with_fallback(
+        client,
+        models=[GEMINI_FLASH_MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"],
         contents=f"{context_text}\n\n{prompt}",
         config=types.GenerateContentConfig(temperature=0.1),
     )
@@ -866,9 +973,9 @@ Briefly answer using ONLY verified numbers for {analysis.company_name} ({analysi
         PipelineStep(
             step="Benchmark · Uncached",
             tool="Direct Context",
-            model=GEMINI_FLASH_MODEL,
+            model=uncached_model,
             latency_ms=uncached_ms,
-            status="ok",
+            status="fallback" if u_fb else "ok",
             detail=f"Direct prompt ({u_in or '?'} input tokens).",
             tokens_in=u_in,
             tokens_out=u_out,
@@ -882,7 +989,7 @@ Briefly answer using ONLY verified numbers for {analysis.company_name} ({analysi
             question=question,
             uncached_ms=uncached_ms,
             uncached_tokens_in=u_in,
-            model=GEMINI_FLASH_MODEL,
+            model=uncached_model,
             note=(
                 f"Filing is ~{analysis.cache_token_estimate or '?'} tokens — below Gemini's minimum "
                 "Context Cache threshold. Upload a larger real 10-Q/10-K PDF to benchmark cache speedup."
