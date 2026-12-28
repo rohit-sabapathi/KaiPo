@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MessageSquareCode, Send, Terminal, Zap, Globe, Loader2, ExternalLink, Gauge } from 'lucide-react';
+import CommandDock from './ui/CommandDock.jsx';
 import { askFiling, benchmarkCache } from '../api.js';
 
 const SUGGESTIONS = [
@@ -165,25 +166,26 @@ export default function AskFiling({ analysis, simpleMode, onTraceAppend }) {
         </div>
       )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitQuestion();
-        }}
-        className="row"
-        style={{ flexWrap: 'nowrap', marginBottom: 10 }}
-      >
-        <input
-          className="input"
-          placeholder="Ask any forensic or math question about this filing..."
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-        />
-        <button type="submit" className="btn btn-primary" disabled={loading || !question.trim()}>
-          {loading ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-          Ask
-        </button>
-      </form>
+      <CommandDock className="mb-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitQuestion();
+          }}
+          className="flex flex-col gap-2 sm:flex-row sm:items-center"
+        >
+          <input
+            className="w-full bg-transparent px-2.5 py-1.5 text-sm text-white placeholder:text-zinc-500 outline-none"
+            placeholder="Ask any forensic or math question about this filing..."
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary shrink-0 justify-center" disabled={loading || !question.trim()}>
+            {loading ? <Loader2 size={14} className="spin" /> : <Send size={14} />}
+            Ask
+          </button>
+        </form>
+      </CommandDock>
 
       <div className="row" style={{ marginBottom: 16 }}>
         {SUGGESTIONS.map((s) => (

@@ -74,10 +74,10 @@ export default function ChartsPanel({ metrics, currency }) {
           </h3>
           <div className="row xs dim">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#475569' }} /> Prior
+              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#52525b' }} /> Prior
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#6366f1' }} /> Current
+              <span style={{ width: 10, height: 10, borderRadius: 2, background: '#06b6d4' }} /> Current
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <span style={{ width: 10, height: 10, borderRadius: 2, background: '#ef4444' }} /> Negative / Risk
@@ -96,7 +96,7 @@ export default function ChartsPanel({ metrics, currency }) {
                   ? '#f59e0b'
                   : m.signal === 'positive'
                     ? '#10b981'
-                    : '#6366f1';
+                    : '#06b6d4';
             const isHover = hovered === m.key;
 
             return (
@@ -107,8 +107,8 @@ export default function ChartsPanel({ metrics, currency }) {
                 onMouseLeave={() => setHovered(null)}
                 style={{
                   padding: '10px 12px',
-                  borderColor: isHover ? 'rgba(99, 102, 241, 0.55)' : 'var(--border)',
-                  transition: 'border-color 0.15s ease',
+                  borderColor: isHover ? 'rgba(6, 182, 212, 0.55)' : 'var(--border)',
+                  transition: 'border-color 0.1s ease',
                 }}
               >
                 <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
@@ -205,7 +205,7 @@ export default function ChartsPanel({ metrics, currency }) {
                     : m.signal === 'negative'
                       ? '#ef4444'
                       : isPos
-                        ? '#6366f1'
+                        ? '#06b6d4'
                         : '#ef4444';
 
               return (

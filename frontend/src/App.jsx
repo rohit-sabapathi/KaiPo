@@ -34,6 +34,7 @@ import GuardrailsBar from './components/GuardrailsBar.jsx';
 import ChartsPanel from './components/ChartsPanel.jsx';
 import HistoryCompare from './components/HistoryCompare.jsx';
 import PortfolioAllocator from './components/PortfolioAllocator.jsx';
+import TabRail from './components/ui/TabRail.jsx';
 import { downloadKaiPoMemo } from './utils/exportMemo.js';
 
 const HISTORY_KEY = 'kaipo_history_v1';
@@ -417,38 +418,21 @@ export default function App() {
               </div>
             </section>
 
-            <nav className="tabs no-print">
-              <button
-                className={`tab-btn ${tab === 'overview' ? 'active' : ''}`}
-                onClick={() => setTab('overview')}
-              >
-                <FileSearch size={15} /> Receipt Cards &amp; Math
-              </button>
-              <button
-                className={`tab-btn ${tab === 'charts' ? 'active' : ''}`}
-                onClick={() => setTab('charts')}
-              >
-                <BarChart3 size={15} /> Charts
-              </button>
-              <button
-                className={`tab-btn ${tab === 'debate' ? 'active' : ''}`}
-                onClick={() => setTab('debate')}
-              >
-                <Scale size={15} /> Bull vs. Bear Debate
-              </button>
-              <button
-                className={`tab-btn ${tab === 'promises' ? 'active' : ''}`}
-                onClick={() => setTab('promises')}
-              >
-                <History size={15} /> Promise Tracker ({analysis.promise_audit?.length || 0})
-              </button>
-              <button
-                className={`tab-btn ${tab === 'ask' ? 'active' : ''}`}
-                onClick={() => setTab('ask')}
-              >
-                <MessageSquareCode size={15} /> Ask the Filing
-              </button>
-            </nav>
+            <TabRail
+              activeTab={tab}
+              onChange={setTab}
+              tabs={[
+                { id: 'overview', label: 'Receipt Cards & Math', Icon: FileSearch },
+                { id: 'charts', label: 'Charts', Icon: BarChart3 },
+                { id: 'debate', label: 'Bull vs. Bear Debate', Icon: Scale },
+                {
+                  id: 'promises',
+                  label: `Promise Tracker (${analysis.promise_audit?.length || 0})`,
+                  Icon: History,
+                },
+                { id: 'ask', label: 'Ask the Filing', Icon: MessageSquareCode },
+              ]}
+            />
 
             {tab === 'overview' && (
               <>

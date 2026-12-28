@@ -24,7 +24,7 @@ const QUICK_FILLS = [
   },
 ];
 
-const BAR_COLORS = ['#10b981', '#6366f1', '#22d3ee', '#f59e0b', '#a855f7'];
+const BAR_COLORS = ['#10b981', '#06b6d4', '#34d399', '#22d3ee', '#71717a'];
 
 function formatMoney(val, currency) {
   const num = Number(val || 0);
@@ -104,20 +104,22 @@ export default function PortfolioAllocator({ onOpenAnalysis }) {
 
   return (
     <div>
-      <section className="hero" style={{ marginBottom: 24 }}>
+      <div className="flex items-center justify-between gap-2 mb-3">
         <span className="pill">
-          <PieChart size={13} />
-          Deterministic Quality-Weighted Allocator · Zero LLM Math
+          <PieChart size={12} />
+          DETERMINISTIC QUALITY-WEIGHTED ALLOCATOR · ZERO LLM MATH
         </span>
-        <h1>
-          Illustrative <span>Forensic</span> Portfolio Allocator
+      </div>
+      <div className="mb-5">
+        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white m-0">
+          Illustrative <span className="text-cyan-400">Forensic</span> Portfolio Allocator
         </h1>
-        <p>
+        <p className="mt-1.5 text-sm text-zinc-400 max-w-2xl">
           Enter a budget and up to 5 company names or tickers. KaiPo analyzes each filing through
           the deterministic Health &amp; Honesty pipeline, filters out red flags, and computes a
           capped, rounded simulation weight.
         </p>
-      </section>
+      </div>
 
       <div className="banner banner-warn" style={{ marginBottom: 20 }}>
         <ShieldAlert size={18} style={{ flexShrink: 0 }} />
