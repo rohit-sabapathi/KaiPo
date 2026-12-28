@@ -1,207 +1,170 @@
-# KaiPo — US & India Earnings & Filing Forensics Engine
+# KaiPo — US & India Earnings Forensics Engine
 
-> **Catch when a company's *talk* doesn't match its *math*.**  
-> Built for the **MLH × Google Gemini API** Challenge (*Best Use of the Google Gemini API*).
+> **Why "KaiPo"?**  
+> The name **KaiPo** is inspired by *Kung Fu Panda 3* — **Kai** is the **Bull**, and **Po** is the **Bear**. Every filing in KaiPo is put through a grounded Bull vs. Bear cross-examination backed by deterministic Python math.
 
-KaiPo reads quarterly earnings reports (**US SEC 10-Q/10-K** and **Indian NSE/BSE** filings — PDFs, text reports, or earnings call audio), extracts executive claims & financial numbers into strict JSON, **verifies every single calculation in Python**, cross-checks live news & peer context using **Google Search Grounding**, runs a grounded **Bull vs. Bear debate**, tracks prior-quarter promises, and exposes every API call live inside the **Gemini Pipeline Inspector**.
+**Catch when a company's *talk* doesn't match its *math*.**  
+Built for the **MLH x Google Gemini API** Hackathon (*Best Use of the Google Gemini API*).
+
+KaiPo reads quarterly earnings reports (**US SEC 10-Q/10-K** and **Indian NSE/BSE Ind-AS** filings — PDFs, text reports, or earnings call audio), extracts executive claims and raw financial figures into strict JSON, **verifies every calculation deterministically in Python**, audits prior-quarter promises, synthesizes a **multi-speaker Bull vs. Bear voice debate** with live **Stop & Ask** interruption, and provides a deterministic **Portfolio Allocator** simulation page.
 
 ---
 
-## 1. Architecture & Gemini API Tool Stack
+## 1. Anti-Bias & Hallucination Control Architecture
+
+KaiPo runs an institutional anti-bias layer grounded in *FinRobot*, *TradingAgents*, *SEC-RAG*, and *FinBen* patterns:
+
+1. **Anti-Sycophancy & Spin Neutralization (`ANTI_BIAS_SYSTEM_INSTRUCTION`):** Executive commentary is extracted verbatim and separated from raw financial rows; optimistic claims are never treated as fact.
+2. **Zero-Mental-Math Separation:** Gemini is forbidden from calculating growth rates, margins, deltas, or ratios. All math is recomputed deterministically in `backend/app/verifier.py`.
+3. **Dual-Lens Reconciliation & Falsifiers:** Distinguishes non-cash GAAP/Ind-AS charges (convertible note/SAFE revaluations, SBC/ESOPs) from Operating/Free Cash Flow burn. Receipt Cards include mandatory `falsifier` ("What Could Prove This Wrong"), `accounting_nuance`, and `limitation_note` fields.
+4. **Adversarial Symmetry:** Bull and Bear cases use symmetric schemas citing verified `verifier.py` metric/check IDs, filing spans, or grounding URLs.
+5. **Span-Level Grounding:** Claims, flags, and `PromiseTracker` statuses include exact `verbatim_quote` substrings, `section_anchor`, `confidence`, and `limitation_note`.
+6. **Market & Currency Normalization:** Strictly separates `INR Cr` / `INR Lakh` (Ind-AS, Indian digit grouping, consolidated vs. standalone) from `USD M` / `USD B` (US SEC GAAP) and prevents QoQ vs. YoY conflation.
+7. **Acoustic & Cultural Neutrality:** Multimodal audio analysis (`VoiceForensics`) uses an **accent-neutral intra-speaker baseline** comparing unscripted Q&A shifts strictly against that same speaker's scripted opening remarks.
+
+---
+
+## 2. Pipeline & Gemini API Stack
 
 ```mermaid
 flowchart LR
-    U["User Input (PDF / Text / Audio / Prior Quarter)"] --> S1["1. Gemini Flash: Multimodal + Structured JSON"]
-    S1 --> S2["2. Python Verifier: Deterministic Math Audit"]
-    S2 --> S3["3. Google Search Grounding: Live News & Peers"]
-    S3 --> S4["4. Gemini Pro (Flash fallback): Bull/Bear Debate + Receipt Cards"]
-    S4 --> S5["5. Context Caching: Fast Q&A + Code Execution"]
-    S5 --> UI["KaiPo Dashboard + Live Gemini Pipeline Inspector"]
+    U["Filing PDF / TXT / Audio / SEC 10-Q"] --> S1["1. Structured Extraction (google-genai)"]
+    S1 --> S2["2. Python Verifier + Rulebook (11 Checks)"]
+    S2 --> S3["3. Explanation Synthesis & Debate"]
+    S3 --> S4["4. Context Cache (4096+ tok, 8s cap)"]
+    S4 --> S5["5. Trends & Validated Analyst View"]
+    S5 --> UI["KaiPo Dashboard + Allocator + Pipeline Trace"]
 ```
 
-| Gemini API Tool / Feature | What It Does in KaiPo | Rubric Category Boosted |
-| :--- | :--- | :--- |
-| **Model Routing (`gemini-2.5-flash` → `gemini-2.5-pro`)** | Flash handles fast structured extraction; Pro runs deep forensic synthesis & Bull/Bear debate (automatic Flash fallback on errors/rate limits). | Technical Implementation (25) |
-| **Structured Outputs (`response_schema`)** | All extractions, red flags, debate points, and promise audits conform to strict Pydantic JSON schemas. | Functionality & Reliability (20) |
-| **Deterministic Python Verifier + Gemini Code Execution** | Eliminates LLM mental-math hallucinations — every % delta, margin shift, divergence, and cash ratio is verified with exact formulas. | Gemini Integration & Limitations (25) |
-| **Google Search Grounding** | Cross-checks peer performance, analyst commentary, and recent news with clickable URLs for US & Indian tickers. | Gemini Integration & Limitations (25) |
-| **Native Multimodal (PDF + Audio)** | Accepts PDF filings and MP3/WAV/M4A earnings call audio directly without external OCR or Whisper glue. | Technical Implementation (25) |
-| **Context Caching** | Caches filings for rapid follow-up Q&A (`Ask the Filing`) with live `CACHE HIT` vs `DIRECT` latency tracking. | Learning & Experimentation (10) |
+| Feature | Implementation |
+| :--- | :--- |
+| **Model Routing & Key Rotation** | Env-configurable Gemini 3 routing (`config.py`) with SHA-256 extraction caching, per-model timeout cooldowns, and thread-safe round-robin multi-key rotation (`GEMINI_API_KEYS`) with automatic `429` quota failover. |
+| **Deterministic Scoring Engine** | Versioned `rulebook.py` + `scoring.py` + `verifier.py` emit **Health Score** (11 weighted checks) and **Honesty Score** (bullish claim contradiction checks + FCF reconciliation). Gemini never picks or modifies scores. |
+| **SEC EDGAR Live Loader** | `live_data.py` prioritizes `10-Q`/`10-K` filings (`Full Financials`) ahead of `8-K` notices, strips inline-XBRL `<ix:header>` metadata, retries transient disconnects, and supplements event-only `8-K` or truncated filings with duration-matched YoY XBRL facts. |
+| **Multi-Speaker Voice Debate** | `gemini_pipeline.py` & `voice_debate.py` share a `v1beta` multi-speaker TTS helper (`gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`, `SpeechMetadata` parts, `Bull: Puck` / `Bear: Kore`) producing clean 44-byte RIFF WAV audio played via Blob URLs with automatic browser SpeechSynthesis fallback. |
+| **Stop & Ask Mid-Debate** | Users can interrupt native `<audio>` or browser speech at any turn, inject the active turn's context into `POST /api/ask`, review verified answers inline, and resume/replay without losing Q&A history. |
+| **Deterministic Portfolio Allocator** | Separate page calling `POST /api/allocate`: scores up to 5 companies sequentially (`Quality = 0.60 * Health + 0.40 * Honesty`), excludes red flags/low scores/unsupported sectors, applies iterative diversification caps (**40%** for 3+ names, **70%** for 2, **100%** for 1), and reconciles rounding to the exact budget. |
+
+*(Note: Google Search Grounding is context-only and never feeds into scoring. On free-tier Gemini keys without billing enabled, the `google_search` tool returns `429 RESOURCE_EXHAUSTED`; KaiPo surfaces the exact diagnostic message cleanly and continues with filing facts.)*
 
 ---
 
-## 2. Project Structure
+## 3. Built-In Benchmark Filings
+
+| Sample ID | Company | Market / Period | Focus |
+| :--- | :--- | :--- | :--- |
+| `us_anthropic_s1_q3_2026` | **Anthropic, PBC (S-1)** | `US · USD` · Q3 / 9M 2026 | Revenue scale ($33.2B 9M, $65B+ run-rate), QoQ compute margin shift (48.0% -> 58.2%), -$567M operating loss, $901B commitments, and -$72.4B non-cash convertible note revaluation (dual-lens anti-sensationalism test). |
+| `us_apex_retail_q2` | **Apex Outdoor Retail** | `US · USD` · Q2 FY2026 | Paired Q1 + Q2 filings: optimistic CEO commentary vs. +31% inventory buildup, weak cash conversion, and promise audit. |
+| `in_vayu_motors_q3` | **Vayu Electric Mobility** | `IN · INR` · Q3 FY26 | Indian EV filing in INR Cr: strong revenue growth alongside heavy CapEx burn and hedging language. |
+| `us_nova_cloud_q4` | **NovaCloud Systems** | `US · USD` · Q4 FY2026 | Clean SaaS cash conversion backed by bookings with one SBC watchpoint. |
+
+Any `.pdf` dropped into `backend/data/samples/` is also auto-discovered by `GET /api/samples`.
+
+---
+
+## 4. Project Structure
 
 ```text
 KaiPo/
-├── .env.example                 # Copy to .env and add GEMINI_API_KEY
+├── .env.example                     # Safe template (placeholders only)
 ├── .gitignore
 ├── README.md
-├── docs/
-│   ├── EXPERIMENTS.md           # Benchmarks, lessons learned & rubric proof (10/10)
-│   ├── DEMO_SCRIPT.md           # 3-minute timed stage script & Q&A defense
-│   └── SLIDES.md                # 5-slide pitch deck outline
 ├── backend/
 │   ├── requirements.txt
-│   ├── test_track_a.py          # Offline & --live Track A verification script
+│   ├── test_track_a.py              # Routes, verifier, hedging, SSRF guard, snapshots
+│   ├── test_scoring.py              # Indian grouping, TCS Sep 2026, trends, Analyst View validator
+│   ├── test_allocator.py            # Budget sum, guardrails, 40%/70%/100% caps, zero-eligible
 │   ├── data/
-│   │   ├── samples/             # Drop real US/Indian PDFs here for auto-discovery
-│   │   │   ├── SAMPLES_GUIDE.md
-│   │   │   ├── us_apex_retail_q1_prior.txt
-│   │   │   ├── us_apex_retail_q2.txt
-│   │   │   ├── in_vayu_motors_q3.txt
-│   │   │   └── us_nova_cloud_q4.txt
-│   │   └── snapshots/           # Saved verified JSON snapshots for offline fallback
+│   │   ├── samples/                 # Built-in filings + custom local PDFs
+│   │   ├── snapshots/               # Verified offline fallback JSON snapshots
+│   │   └── extraction_cache/        # SHA-256 deterministic extraction cache
 │   └── app/
-│       ├── config.py            # Env vars, model names, paths
-│       ├── schemas.py           # Pydantic models (API + Gemini response_schema)
-│       ├── verifier.py          # Deterministic Python forensic math checks (11 checks)
-│       ├── hedging.py           # Speaker hedging & Q&A evasion scorecard
-│       ├── voice_debate.py      # Bull vs. Bear script + Gemini multi-speaker TTS
-│       ├── gemini_pipeline.py   # Multi-tool Gemini orchestrator + Files API + caching
-│       ├── live_data.py         # SEC EDGAR lookup + SSRF-safe direct filing fetch
-│       ├── samples.py           # Built-in demo loader + local PDF auto-discovery
-│       ├── snapshots.py         # Offline demo fallback snapshot save/load
-│       └── main.py              # FastAPI routes
+│       ├── config.py                # Validated model routing + thread-safe API key pool
+│       ├── schemas.py               # Pydantic schemas (anti-bias, audio, debate, allocator)
+│       ├── rulebook.py              # Versioned thresholds, weights, sector matrix
+│       ├── verifier.py              # Zero-LLM-math parsing, grounding, 11 checks
+│       ├── scoring.py               # Health Score, Honesty Score, Bull/Bear bar
+│       ├── allocator.py             # Deterministic Portfolio Allocator engine
+│       ├── hedging.py               # Speaker hedging & evasion scorecard
+│       ├── trends.py                # Duration-matched trends & Analyst View validator
+│       ├── gemini_pipeline.py       # Anti-bias pipeline, v1beta TTS, key failover, caching
+│       ├── voice_debate.py          # Legacy /api/debate/audio using shared TTS helper
+│       ├── live_data.py             # SEC EDGAR lookup, <ix:header>-clean HTML & XBRL loader
+│       ├── samples.py               # Built-in sample loader + PDF discovery
+│       ├── snapshots.py             # Offline fallback snapshot persistence
+│       ├── extraction_cache.py      # SHA-256 extraction cache
+│       ├── playbook.md              # Wording guide (never modifies scores)
+│       └── main.py                  # FastAPI endpoints
 └── frontend/
-    ├── package.json
-    ├── vite.config.js           # Proxies /api → http://127.0.0.1:8000
     ├── index.html
+    ├── public/favicon.svg           # Custom geometric KaiPo mark
+    ├── package.json
+    ├── vite.config.js               # Proxies /api -> http://127.0.0.1:8000
     └── src/
-        ├── api.js               # Frontend API client
-        ├── index.css            # Dark fintech UI design system
-        ├── App.jsx              # Main app state, tabs, score ring, loading stepper
+        ├── api.js
+        ├── index.css                # Neo-brutalist + glassmorphic token system
+        ├── App.jsx
+        ├── utils/exportMemo.js      # Markdown memo export
         └── components/
-            ├── Header.jsx       # Branding, Simple/Analyst toggle, Compare & Trace
-            ├── InputStage.jsx   # Demo cards, PDF/Audio upload, Live SEC lookup
-            ├── MetricsGrid.jsx  # Python forensic checks + KPI cards w/ formula toggles
-            ├── ChartsPanel.jsx  # Prior vs Current & Growth Divergence visual charts
-            ├── FlagCards.jsx    # Claim vs. Reality Receipt Cards w/ severity filters
-            ├── HedgingScorecard.jsx # Per-speaker hedging & Q&A evasion bars
-            ├── DebateArena.jsx  # Bull vs. Bear debate + Voice Debate player
-            ├── HistoryCompare.jsx # localStorage history & 2-company comparison
+            ├── Header.jsx
+            ├── InputStage.jsx
+            ├── PortfolioAllocator.jsx
+            ├── MetricsGrid.jsx
+            ├── FlagCards.jsx
+            ├── ChartsPanel.jsx
+            ├── DebateArena.jsx      # Blob WAV sync, Stop & Ask, Audio Forensics timeline
+            ├── HedgingScorecard.jsx
             ├── PromiseTracker.jsx
             ├── GroundingPanel.jsx
-            ├── AskFiling.jsx    # Cached Q&A + Benchmark bars + Code Execution
+            ├── AskFiling.jsx
             ├── PipelineDrawer.jsx
-            └── GuardrailsBar.jsx
-        └── utils/
-            └── exportMemo.js    # Download KaiPo Forensic Memo (.md)
+            ├── HistoryCompare.jsx
+            ├── GuardrailsBar.jsx
+            └── ui/KaiPoLogo.jsx
 ```
 
 ---
 
-## 3. Feature Status — What's Built vs. To Be Implemented
+## 5. Frontend Design System
 
-### Already Built (Core MVP Complete)
-- [x] **FastAPI backend** with health check, sample runner, multipart upload (current PDF + prior PDF + audio), live ticker lookup, and Q&A endpoints.
-- [x] **Multi-tool Gemini pipeline** (`gemini-2.5-flash` → Python verifier → Google Search Grounding → `gemini-2.5-pro` w/ Flash fallback → Context Caching).
-- [x] **Deterministic Python forensic checks** (`inventory_divergence`, `receivables_divergence`, `cash_conversion`, `gross_margin_verify`, `fcf_reconciliation`, `fcf_negative`, `debt_surge`, `sbc_dilution`).
-- [x] **3 built-in benchmark filings** (2 US + 1 India, clearly tagged as Demo Benchmarks) + auto-discovery of any `.pdf` dropped into `backend/data/samples/`.
-- [x] **React + Vite dashboard** with `Simple (ELI15)` vs. `Analyst Mode` global toggle.
-- [x] **Claim vs. Reality Receipt Cards** with quote, verified math, formula, confidence, and limitation note.
-- [x] **Grounded Bull vs. Bear Debate** with arbiter strength bar & falsifiers.
-- [x] **Promise Tracker** (`KEPT`, `MISSED`, `QUIETLY DROPPED`, `PARTIAL`, `UNVERIFIABLE`).
-- [x] **Ask the Filing** with Context Cache toggle, Gemini Code Execution code/output viewer, and per-query latency readout.
-- [x] **Collapsible Gemini Pipeline Inspector** drawer showing every step, model, tool, status, token count, and latency.
-- [x] **Live US SEC EDGAR lookup** + Indian NSE/BSE ticker routing.
+- **Neo-brutalist typography + frosted glassmorphic components** in `frontend/src/index.css` (single unified CSS system, zero emojis).
+- **Palette:** Warm off-white canvas (`#F4F2EF`), stark white glass panels, near-black ink (`#0A0A0A`), **signal orange (`#EA580C`)** as the primary brand accent, with **green (`#059669` / `#047857`)** and **red (`#DC2626`)** reserved strictly for gains, losses, charts, and numeric amounts.
+- **Typography:** Heavy tightly tracked grotesk headings, wide-tracked uppercase monospace labels, tabular numerals for all financial figures, and clean black-and-white `@media print` memo layout.
+- Responsive across desktop (`1440px`), tablet (`1024px`), and mobile (`390px`), respecting `prefers-reduced-motion` and keyboard focus visibility.
 
 ---
 
-### Features To Be Implemented (Teammate Roadmap)
-
-Pick tasks from different tracks so everyone can work **simultaneously without merge conflicts**.
-
-#### Track A — Backend & Gemini Pipeline (`backend/app/gemini_pipeline.py`, `verifier.py`, `live_data.py`, `snapshots.py`)
-- [ ] **Real End-to-End Live Test & Prompt Tuning** *(prompt tuned for consistent units & YoY/QoQ labeling; run `python test_track_a.py --live` once `.env` has `GEMINI_API_KEY`)*
-  - Test all 3 demo filings + 1 real US PDF + 1 real Indian PDF using a real `GEMINI_API_KEY`.
-  - Verify `response_schema` JSON stability and tune prompts if any edge-case filing returns missing units (`USD M` vs `INR Cr` vs `USD B`).
-- [x] **Large File Support via Gemini Files API**
-  - Automatically switches PDFs/audio >10 MB to `client.files.upload(...)` + polls until `ACTIVE` + cleans up remote uploads in `finally`.
-- [x] **Auto-Fetch SEC EDGAR Filing Text Directly**
-  - Added SSRF-safe `fetch_sec_filing_text()` in `live_data.py` + `POST /api/analyze/sec-url` endpoint to fetch, strip HTML, and analyze official SEC filings inside KaiPo.
-- [x] **Expanded Forensic Checks (`verifier.py`)**
-  - Added: **Operating Margin Shift** (`operating_margin_verify`), **Debt-to-Cash Ratio** (`debt_to_cash_ratio`), **Cash Runway (quarters)** (`cash_runway`), and **Deferred Revenue vs. Revenue Growth** (`deferred_rev_divergence`) — **11 total deterministic checks**.
-- [x] **Context Cache Benchmark Endpoint (`POST /api/benchmark/cache`)**
-  - Runs the exact same Q&A prompt *once uncached* and *once cached*, returning `uncached_ms`, `cached_ms`, `speedup_pct`, and `tokens_saved` for the **Learning & Experimentation (10 pts)** slide.
-- [x] **Offline Demo Fallback Snapshot Mode**
-  - Added `backend/app/snapshots.py`, `GET /api/snapshots`, `POST /api/snapshots/save/{analysis_id}`, and automatic transparent fallback (`is_fallback_snapshot=True`) on `/api/analyze/sample/{sample_id}`. *(Populated automatically when running `python test_track_a.py --live`.)*
-
-#### Track B — Real Datasets & Multimodal Audio (`backend/data/samples/`, `hedging.py`, `voice_debate.py`)
-- [ ] **Collect 2–3 Real Public Filings** *(built-in dual-quarter `Q1+Q2` APEX pair + `backend/data/samples/SAMPLES_GUIDE.md` ready; drop your real PDFs & MP3 clip into `backend/data/samples/`)*
-  - 1 real **US filing** (e.g., Apple, Nvidia, or Tesla quarterly 10-Q / earnings release PDF) → drop into `backend/data/samples/`.
-  - 1 real **Indian filing** (e.g., TCS, Infosys, Reliance, or Eternal/Zomato BSE/NSE quarterly results PDF) → drop into `backend/data/samples/`.
-  - 1 **Prior Quarter PDF pair** (e.g., Q1 + Q2 of the same company) to showcase the live **Promise Tracker** upload flow.
-  - 1 short **earnings call audio clip** (2–4 min MP3/WAV) to demo native Gemini audio tone & hedging detection.
-- [x] **Bull vs. Bear Voice Debate Mode *(Bonus WOW Feature!)***
-  - Added `backend/app/voice_debate.py` + `POST /api/debate/audio` + interactive player inside `DebateArena.jsx`. Uses Gemini Flash Structured Outputs + **Gemini Multi-Speaker TTS** (`Kore` vs. `Charon`) with automatic two-voice **Browser SpeechSynthesis fallback**.
-- [x] **Hedging / Evasion Scorecard**
-  - Added `backend/app/hedging.py` + `HedgingScorecard.jsx` quantifying hedging density per speaker (`CEO` vs `CFO`), CEO/CFO tone gap, buzzword hits, and flagged Q&A non-answers.
-
-#### Track C — Frontend UX, Visualizations & Export (`frontend/src/components/`)
-- [x] **Interactive Financial Charts (`ChartsPanel.jsx`)**
-  - Zero-dependency interactive Prior vs. Current horizontal comparison bars + **Growth Rate & Divergence diverging bar chart** with hover formula tooltips.
-- [x] **Uploaded PDF Quick Preview & Receipt Card Filtering**
-  - Click **Open PDF** right inside the verdict header for uploaded PDFs, plus `ALL / RED / AMBER / GREEN` filter pills in `FlagCards.jsx`.
-- [x] **Export Forensic Memo (Markdown / Print-to-PDF)**
-  - Added **Memo (.md)** download (`utils/exportMemo.js`) and **PDF** button backed by clean `@media print` styles.
-- [x] **Cache Benchmark Widget inside `AskFiling.jsx`**
-  - Live side-by-side **Uncached vs. Cached Latency** visual bar chart + tokens saved readout.
-- [x] **Saved Analysis History / Compare Two Companies**
-  - Added `HistoryCompare.jsx` with `localStorage` persistence (last 10 runs) and side-by-side **US vs. India** / two-company comparison table.
-- [x] **UI Polish & Responsive Check**
-  - Added subtle `fadeUp` card reveal animations, `no-print` header/tab classes, and crisp print styling.
-
-#### Track D — Testing, Benchmarks & Hackathon Pitch (`docs/`)
-- [x] **Document Evaluation Metrics (`docs/EXPERIMENTS.md`)**
-  - Created full model-routing log, real Python-vs-LLM math example (`Apex`), context cache benchmark table, 5 real failures fixed, and honest limitations. *(Plug in live timings after running `test_track_a.py --live`!)*
-- [x] **3-Minute Demo Script & Slide Deck (`docs/DEMO_SCRIPT.md`, `docs/SLIDES.md`)**
-  - Timed click-by-click demo script, tough judge Q&A answers, Wi-Fi fallback plan, and a 5-slide pitch deck outline.
-- [ ] **Deployment *(Optional)***
-  - Deploy backend to Render/Railway/Cloud Run and frontend to Vercel (set `VITE_API_BASE` to backend URL).
-
----
-
-## 4. Parallel Team Workflow (Avoid Merge Conflicts!)
-
-To work simultaneously on Git, assign **separate files/branches** per teammate:
-
-| Role | Branch Name | Primary Files Owned |
-| :--- | :--- | :--- |
-| **Backend / Gemini Lead** | `feat/gemini-pipeline` | `backend/app/gemini_pipeline.py`, `verifier.py`, `live_data.py`, `schemas.py` |
-| **Data & Multimodal Lead** | `feat/datasets-voice` | `backend/data/samples/*`, `backend/app/samples.py`, new audio/debate route |
-| **Frontend / Charts Lead** | `feat/ui-charts-export` | `frontend/src/components/*`, `frontend/src/index.css` |
-| **Pitch / Docs / QA Lead** | `feat/docs-pitch-qa` | `docs/*`, end-to-end testing, demo script, screenshots |
-
-```powershell
-# Quick branch workflow for each teammate
-git checkout -b feat/your-track-name
-# ... make changes only inside your track's files ...
-git add .
-git commit -m "feat: describe what you built"
-git push -u origin feat/your-track-name
-```
-
----
-
-## 5. Local Setup (Everyone Needs This Once)
+## 6. Local Setup
 
 ### Prerequisites
 - **Python 3.10+**
 - **Node.js 18+**
-- A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) *(make sure your API key project has billing/tier enabled if hitting free-tier limits)*
+- One or more **Google Gemini API keys** from [Google AI Studio](https://aistudio.google.com/apikey)
 
-### Step 1: Configure `.env`
+### 1. Configure `.env`
 ```powershell
 Copy-Item .env.example .env
 ```
-Open `.env` and set:
+Set your key(s) in `.env` (**never commit `.env`** — it is ignored in `.gitignore`):
 ```env
-GEMINI_API_KEY=your_real_key_here
-```
-> **Never commit `.env` to Git.** It is already ignored in `.gitignore`.
+GEMINI_API_KEY=your_gemini_api_key_here
+# Optional: comma-separated keys for round-robin rotation & 429 failover
+GEMINI_API_KEYS=your_key_1,your_key_2,your_key_3
 
-### Step 2: Run the Backend (Terminal 1)
+GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite
+GEMINI_FLASH_MODEL=gemini-3.5-flash
+GEMINI_PRO_MODEL=gemini-3.5-flash
+GEMINI_SEARCH_MODEL=gemini-3.5-flash
+GEMINI_FALLBACK_MODELS=gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite
+
+GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
+GEMINI_TTS_FALLBACK_MODEL=gemini-3.8-flash-tts
+GEMINI_TTS_API_VERSION=v1beta
+
+SEC_USER_AGENT=KaiPoHackathon/1.0 (your-real-email@example.com)
+```
+
+### 2. Start Backend (Terminal 1)
 ```powershell
 cd backend
 python -m venv .venv
@@ -210,45 +173,52 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-### Step 3: Run the Frontend (Terminal 2)
+### 3. Start Frontend (Terminal 2)
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open **`http://localhost:5173`** and click any benchmark card to run **KaiPo**!
+Open **`http://localhost:5173`**.
 
 ---
 
-## 6. API Endpoints Reference
+## 7. Verification Commands
+
+```powershell
+# Backend offline suites
+backend\.venv\Scripts\python.exe backend\test_track_a.py
+backend\.venv\Scripts\python.exe backend\test_scoring.py
+backend\.venv\Scripts\python.exe backend\test_allocator.py
+
+# Frontend production build
+npm --prefix frontend run build
+```
+
+---
+
+## 8. API Endpoints
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Backend health, active model names, and API key status. |
-| `GET` | `/api/samples` | Lists built-in demo filings + auto-discovered PDFs in `backend/data/samples/`. |
-| `GET` | `/api/ticker/{ticker}` | Live SEC EDGAR filing metadata (US) or NSE/BSE routing note (India). |
-| `POST` | `/api/analyze/sample/{sample_id}?enable_search=true` | Runs the full 5-step KaiPo pipeline on a sample filing. |
-| `POST` | `/api/analyze/upload` | Multipart upload: `filing` (required PDF/TXT), `prior_filing` (optional), `audio` (optional), `market`, `ticker`, `enable_search`. |
-| `POST` | `/api/ask` | Follow-up Q&A with `use_cache`, `use_code_execution`, and `use_search` flags. |
-| `GET` | `/api/analyses/{analysis_id}` | Fetch a previously generated analysis from session memory. |
-| `POST` | `/api/analyze/sec-url` | Fetches an official `sec.gov` filing HTML/TXT directly (SSRF-safe) and runs the full pipeline. |
-| `POST` | `/api/benchmark/cache` | Runs the same prompt uncached vs. cached and reports latency delta & tokens saved. |
-| `GET` | `/api/snapshots` | Lists saved offline fallback snapshots in `backend/data/snapshots/`. |
-| `POST` | `/api/snapshots/save/{analysis_id}` | Saves a verified live analysis JSON as an offline fallback snapshot. |
-| `POST` | `/api/debate/audio` | Generates grounded Bull vs. Bear voice debate script + Gemini multi-speaker WAV audio (w/ script fallback). |
-
----
-
-## 7. Hackathon Evaluation Rubric Alignment
-
-- **Technical Implementation (25):** Multi-step FastAPI + React architecture, strict Pydantic schemas, deterministic Python verifier, model routing, and graceful fallbacks.
-- **Gemini Integration & Effective Use (25):** Flash + Pro routing, multimodal PDF/audio, Structured Outputs, Google Search Grounding, Code Execution, Context Caching, plus visible limitation handling & confidence badges.
-- **Design & UX (20):** Clean fintech dark UI, `Simple (ELI15)` vs. `Analyst Mode` toggle, Claim vs. Reality Receipt Cards, and one-click sample demos.
-- **Functionality & Completion (20):** Complete end-to-end flow for both US (`USD`) & Indian (`INR Cr`) filings, plus custom upload & live Q&A.
-- **Learning & Experimentation (10):** Live **Gemini Pipeline Inspector** (latency, tokens, cache hits, fallbacks) + `docs/EXPERIMENTS.md` benchmark findings.
+| `GET` | `/api/health` | Status, active model names, API key configuration, and rotated key count. |
+| `GET` | `/api/samples` | Lists built-in benchmark filings and auto-discovered local PDFs. |
+| `GET` | `/api/ticker/{ticker}` | Live SEC EDGAR lookup (`10-Q`/`10-K` prioritized ahead of `8-K`) or India routing note. |
+| `POST` | `/api/analyze/sample/{sample_id}` | Runs the full pipeline on a built-in sample (with optional offline snapshot fallback). |
+| `POST` | `/api/analyze/upload` | Multipart upload: `filing` (PDF/TXT), optional `prior_filing`, optional `audio`. |
+| `POST` | `/api/analyze/sec-url` | SSRF-safe `sec.gov` fetch with inline-XBRL cleanup and XBRL supplement for `8-K`/truncated filings. |
+| `GET` | `/api/analyses/{analysis_id}` | Fetches a completed analysis from session store. |
+| `POST` | `/api/ask` | Q&A with cache, Python Code Execution, optional web search, and optional mid-debate turn context. |
+| `POST` | `/api/debate/audio/{analysis_id}` | 6-turn Bull vs. Bear cross-examination script + clean 44-byte WAV multi-speaker TTS (`Puck`/`Kore`). |
+| `POST` | `/api/debate/audio` | Legacy voice debate endpoint backed by the same shared `v1beta` TTS helper. |
+| `POST` | `/api/allocate` | Deterministic Portfolio Allocator simulation for 1–5 companies (zero LLM weights). |
+| `POST` | `/api/benchmark/cache` | Compares uncached vs. cached latency and token usage. |
+| `GET` | `/api/snapshots` | Lists saved offline fallback snapshots. |
+| `POST` | `/api/snapshots/save/{analysis_id}` | Saves a verified analysis as an offline fallback snapshot. |
 
 ---
 
 ## Disclaimer
-**KaiPo** is an AI-assisted analytical and educational research tool built for hackathon demonstration. It does **not** provide financial, investment, legal, or trading advice.
+
+**KaiPo** is an AI-assisted forensic research and simulation tool built for hackathon demonstration and education. It does **not** constitute financial, investment, legal, or trading advice.
